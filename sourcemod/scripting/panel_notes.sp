@@ -413,52 +413,6 @@ bool IsPlayerInHistory(const char[] id) {
 	return false;
 }
 
-public void DB_FindNotes(Database db, DBResultSet results, const char[] error, any data) {
-	if(db == null || results == null) {
-		LogError("DB_FindNotes returned error: %s", error);
-		return;
-	}
-	//initialize variables
-	int client = GetClientOfUserId(data); 
-	if(client > 0 && results.RowCount > 0) {
-		static char noteCreator[32];
-		CPrintChatToAdmins("{yellow}> Notes for %N", client);
-		int actions = 0;
-		int repP = 0, repN = 0;
-		int count = 0;
-		while(results.FetchRow()) {
-			count++;
-			DBResult result;
-			results.FetchString(0, reason, sizeof(reason));
-			results.FetchString(1, noteCreator, sizeof(noteCreator), result);
-			if(result == DBVal_Null || noteCreator[0] == '\0') {
-				// No name for admin, get the raw id:
-				results.FetchString(2, noteCreator, sizeof(noteCreator), result);
-			}
-			TrimString(reason);
-			if(ParseActions(data, reason)) {
-				actions++;
-			} else if(StrEqual(reason, "+rep")) {
-				repP++;
-			} else if(StrEqual(reason, "-rep")) {
-				repN++;
-			} else if(count < MAX_NOTES_TO_SHOW) {
-				CPrintChatToAdmins("  {olive}%s: {default}%s", noteCreator, reason);
-			}
-		}
-		int remaining = count - MAX_NOTES_TO_SHOW;
-		if(remaining > 0) {
-			CPrintChatToAdmins("  ... and {olive}%d more", remaining);
-		}
-
-		if(actions > 0) {
-			CPrintChatToAdmins("  > {olive}%d Auto Actions Applied", actions);
-		}
-		if(repP > 0 || repN > 0) {
-			CPrintChatToAdmins("  > {olive}%d +rep\t{yellow}%d-rep", repP, repN);
-		}
-	}
-}
 
 #define ACTION_DESTINATOR '@'
 #define ACTION_SEPERATOR "."
@@ -567,6 +521,59 @@ Action Timer_SlapPlayer(Handle h, int userid) {
 	return Plugin_Handled;
 }
 
+/**
+ * Show notes for player when they join into server
+ */
+public void DB_FindNotes(Database db, DBResultSet results, const char[] error, any data) {
+	if(db == null || results == null) {
+		LogError("DB_FindNotes returned error: %s", error);
+		return;
+	}
+	//initialize variables
+	int client = GetClientOfUserId(data); 
+	if(client > 0 && results.RowCount > 0) {
+		static char noteCreator[32];
+		CPrintChatToAdmins("{yellow}> Notes for %N", client);
+		int actions = 0;
+		int repP = 0, repN = 0;
+		int count = 0;
+		while(results.FetchRow()) {
+			count++;
+			DBResult result;
+			results.FetchString(0, reason, sizeof(reason));
+			results.FetchString(1, noteCreator, sizeof(noteCreator), result);
+			if(result == DBVal_Null || noteCreator[0] == '\0') {
+				// No name for admin, get the raw id:
+				results.FetchString(2, noteCreator, sizeof(noteCreator), result);
+			}
+			TrimString(reason);
+			if(ParseActions(data, reason)) {
+				actions++;
+			} else if(StrEqual(reason, "+rep")) {
+				repP++;
+			} else if(StrEqual(reason, "-rep")) {
+				repN++;
+			} else if(count < MAX_NOTES_TO_SHOW) {
+				CPrintChatToAdmins("  {olive}%s: {default}%s", noteCreator, reason);
+			}
+		}
+		int remaining = count - MAX_NOTES_TO_SHOW;
+		if(remaining > 0) {
+			CPrintChatToAdmins("  ... and {olive}%d more", remaining);
+		}
+
+		if(actions > 0) {
+			CPrintChatToAdmins("  > {olive}%d Auto Actions Applied", actions);
+		}
+		if(repP > 0 || repN > 0) {
+			CPrintChatToAdmins("  > {olive}%d +rep\t{yellow}%d-rep", repP, repN);
+		}
+	}
+}
+
+/**
+ * Result from /notes
+ */
 public void DB_ListNotesForPlayer(Database db, DBResultSet results, const char[] error, DataPack pack) {
 	if(db == null || results == null) {
 		LogError("DB_ListNotesForPlayer returned error: %s", error);
