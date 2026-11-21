@@ -107,7 +107,15 @@ void RequestClientCheck(int client, bool validate = true) {
     GetClientIP(client, ip, sizeof(ip));
 
     char query[256];
-    g_db.Database.Format(query, sizeof(query), "SELECT reason, steamid, expired, public_message, flags, id FROM bans WHERE expired = 0 AND SUBSTRING(steamid, 9) = SUBSTRING('%s', 9) OR ip = '%s'", auth, ip);
+    g_db.Database.Format(query, sizeof(query), 
+        "SELECT reason, steamid, expired, public_message, flags, id "...
+        "FROM bans "...
+        "WHERE expired = 0 "... 
+        "AND SUBSTRING(steamid, 9) = SUBSTRING('%s', 9) "...
+        "OR ip = '%s' ", 
+        auth, 
+        ip
+    );
     g_db.Database.Query(DB_OnConnectCheck, query, GetClientUserId(client), DBPrio_High);
     Log(Log_Info, Target_ServerConsole, "Checking client #%d (Name: %N) (ID: %s %s) (IP: %s)", client, client, auth, (validate ? "[CHECKED]" : "[UNCHECKED]"), ip);
 }
@@ -178,20 +186,28 @@ enum struct PendingBanData {
 
     char reason[64];
 
+    /** 
+     * Gets expired and flags from all non-expired bans 
+    */
+    // For use in pre-ban checks
     void GetPrecheckQuery(char[] buffer, int maxlen) {
         g_db.GetConn().Format(buffer, maxlen, 
-            "SELECT expired,flags FROM bans WHERE expired = 0 AND SUBSTRING(steamid, 9) = '%s' OR ip = '%s'",
+            "SELECT expired,flags "...
+            "FROM bans "...
+            "WHERE expired = 0 "...
+            "AND SUBSTRING(steamid, 9) = '%s' "...
+            "OR ip = '%s'",
             this.steamid,
             this.ip
         );
     }
-
+    
     void GetInsertQuery(char[] buffer, int maxlen) {
         // Set expires to NULL if expires = 0
         // Set ip to NULL if ip = '' (empty)
         g_db.GetConn().Format(buffer, maxlen, 
-            "INSERT INTO bans (steamid, ip, reason, expires, executor, flags, timestamp)"
-        ... "VALUES ('%s',NULLIF('%s',''),'%s',NULLIF(%d,0),'%s',0,UNIX_TIMESTAMP()",
+            "INSERT INTO bans (steamid, ip, reason, expires, executor, flags, timestamp)"...
+            "VALUES ('%s',NULLIF('%s',''),'%s',NULLIF(%d,0),'%s',0,UNIX_TIMESTAMP()",
             this.steamid,
             this.ip,
             this.reason,
@@ -315,9 +331,10 @@ void DB_OnConnectCheck(Database db, DBResultSet results, const char[] error, int
         }
 
         // Ban is valid from here on:
-
-        LogAction(-1, client, "\"%L\" (%s), is banned from server: \"%s\"", client, steamid, reason);
-        Log(Log_Info, Target_AdminChat, "Joining player \"%L\" is banned for %s", client, reason);
+        static char buffer[32];
+        FormatUserLog(buffer, sizeof(buffer), client);
+        LogAction(-1, client, "%s is banned from server: \"%s\"", buffer, reason);
+        Log(Log_Info, Target_AdminChat, "Joining player %s is banned for %s", buffer, reason);
 
         // Fetch public message
         results.FetchString(3, publicMessage, sizeof(publicMessage), colResult);
@@ -335,7 +352,11 @@ void DB_OnConnectCheck(Database db, DBResultSet results, const char[] error, int
         }
 
         static char query[128];
-        g_db.GetConn().Format(query, sizeof(query), "UPDATE bans SET times_tried=times_tried+1 WHERE steamid = '%s'", steamid);
+        g_db.GetConn().Format(query, sizeof(query), 
+            "UPDATE bans SET times_tried=times_tried+1 "...
+            "WHERE SUBSTRING(steamid,9) = SUBSTRING('%s',9)", 
+            steamid
+        );
         g_db.Query(DB_GenericCallback, query);
         return;
     }
@@ -375,7 +396,10 @@ void DB_OnBanPreCheck(Database db, DBResultSet results, const char[] error, int 
 
 void DeleteBan(const char[] steamid) {
     static char query[128];
-    g_db.GetConn().Format(query, sizeof(query), "DELETE FROM `bans` WHERE steamid = '%s'", steamid);
+    g_db.GetConn().Format(query, sizeof(query), 
+        "DELETE FROM `bans` WHERE steamid = '%s'", 
+        steamid
+    );
     g_db.Query(DB_GenericCallback, query);
 
     Log(Log_Info, Target_AdminConsole, "Removing ban of %s", steamid);
@@ -412,4 +436,13 @@ public void DB_GenericCallback(Database db, DBResultSet results, const char[] er
     if(db == INVALID_HANDLE || results == null) {
         LogError("DB_OnRemoveBanQuery returned error: %s", error);
     }
+}
+
+/** 
+ * Formats a %L string, but with steamid always, even if its pending
+ */
+void FormatUserLog(char[] buffer, int maxlen, int client) {
+    if(!IsClientInGame(client)) return;
+    GetClientAuthId(client, AuthId_Steam2, buffer, maxlen, false);
+    Format(buffer, maxlen, "\"%N<%d><%s><>\"", client, GetClientUserId(client), buffer);
 }
