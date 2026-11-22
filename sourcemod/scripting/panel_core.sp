@@ -231,21 +231,22 @@ void SetupUserInDB(int client) {
 			GeoipCountry(ip, country, sizeof(country));
 			GeoipRegion(ip, region, sizeof(region));
 		}
-		int time = GetTime();
+		int last_join_time = GetTime();
 
 		char query[512];
-		g_db.Format(query, sizeof(query), "INSERT INTO panel_user "
-			..."(steamid_part,create_time,last_join_time,last_ip,last_country,last_region)"
-			..."VALUES (SUBSTRING('%s',9),UNIX_TIMESTAMP(),%d,'%s','%s','%s')"
-			..."ON DUPLICATE KEY UPDATE last_join_time=%d,last_ip='%s',last_country='%s',last_region='%s';",
+		g_db.Format(query, sizeof(query), 
+			"INSERT INTO panel_user "...
+			"(steamid_part,create_time,last_join_time,last_ip,last_country,last_region) "...
+			"VALUES (SUBSTRING('%s',9),UNIX_TIMESTAMP(),%d,'%s','%s','%s') "...
+			"ON DUPLICATE KEY UPDATE last_join_time=%d,last_ip='%s',last_country='%s',last_region='%s'",
 			steamidCache[client],
 			// insert:
-			time,
+			last_join_time,
 			ip,
 			country,
 			region,
 			// update:
-			time,
+			last_join_time,
 			ip,
 			country,
 			region
@@ -259,7 +260,10 @@ bool GetNamesForPlayer(int client, int player, int count = 10) {
 	if(steamidCache[player][0] == '\0') return false;
 	char query[512];
 	g_db.Format(query, sizeof(query), 
-		"SELECT name FROM panel_user_names WHERE SUBSTRING(steamid_part, 9) = ? ORDER BY name_updated_time DESC LIMIT ?",
+		"SELECT name FROM panel_user_names "...
+		"WHERE SUBSTRING(steamid_part, 9) = ? "...
+		"ORDER BY name_updated_time DESC "...
+		"LIMIT ?",
 		steamidCache[player], // strip STEAM_#:#:##### returning only ending #######
 		count
 	);
@@ -303,10 +307,14 @@ void DBCT_PanelUser(Database db, DBResultSet results, const char[] error, int us
 	}
 	int client = GetClientOfUserId(userId);
 	if(client > 0) {
-		char query[128];
+		char query[256];
 		g_db.Format(
 			query, sizeof(query), 
-			"SELECT name FROM panel_user_names WHERE steamid_part = SUBSTRING('%s',9) ORDER BY name_update_time DESC LIMIT 1", 
+			"SELECT name "...
+			"FROM panel_user_names "...
+			"WHERE steamid_part = SUBSTRING('%s',9) "...
+			"ORDER BY name_update_time DESC "...
+			"LIMIT 1", 
 			steamidCache[client]
 		);  // strip STEAM_#:#:##### returning only ending #######
 		g_db.Query(DBCT_CheckUserName, query, userId);
@@ -326,13 +334,14 @@ void DBCT_CheckUserName(Database db, DBResultSet results, const char[] error, in
 		int client = GetClientOfUserId(userId);
 		if(client == 0) return; // Client left, ignore
 
+		if(nameCache[client][0] == '\0') {
+			LogError("DBCT_CheckUserName user %N(#%d) missing namecache", client, userId);
+			return;
+		}
+
 		// Insert new name if we have none, or prev differs
 		bool insertNewName = true;
 		if(results.FetchRow()) {
-			if(nameCache[client][0] == '\0') {
-				LogError("DBCT_CheckUserName user %N(#%d) missing namecache", client, userId);
-				return;
-			}
 			char prevName[64];
 			results.FetchString(0, prevName, sizeof(prevName));
 			if(StrEqual(prevName, nameCache[client])) {
@@ -346,7 +355,13 @@ void DBCT_CheckUserName(Database db, DBResultSet results, const char[] error, in
 		if(insertNewName) {
 			PrintToServer("%s Updating/Inserting name '%s' for %s", PREFIX, nameCache[client], steamidCache[client]);
 			char query[255];
-			g_db.Format(query, sizeof(query), "INSERT INTO panel_user_names (steamid_part,name,name_update_time) VALUES (SUBSTRING('%s', 9),'%s',%d)", steamidCache[client], nameCache[client], GetTime());
+			g_db.Format(query, sizeof(query), 
+				"INSERT INTO panel_user_names (steamid_part,name,name_update_time) "...
+				"VALUES (SUBSTRING('%s', 9),'%s',%d)", 
+				steamidCache[client], 
+				nameCache[client], 
+				GetTime()
+			);
 			g_db.Query(DBCT_Insert, query);
 		}
 	}
@@ -1080,7 +1095,6 @@ public void OnClientAuthorized(int client, const char[] auth) {
 		}
 		strcopy(steamidCache[client], 32, "BOT");
 	}
-	GetClientName(client, nameCache[client], MAX_NAME_LENGTH);
 	playerJoinTime[client] = GetTime();
 	RequestFrame(SendNewClient, client);
 }
@@ -1095,6 +1109,8 @@ public void OnClientPutInServer(int client) {
 	}
 	// Get their steamid - but don't validate (steam issues). Just don't trust them here
 	GetClientAuthId(client, AuthId_Steam2, steamidCache[client], sizeof(steamidCache[client]), false);
+	GetClientName(client, nameCache[client], MAX_NAME_LENGTH);
+
 	SDKHook(client, SDKHook_WeaponEquipPost, OnWeaponPickUp);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, OnTakeDamagePost);
 	// We wait a frame because Event_PlayerFirstSpawn sets their join time
