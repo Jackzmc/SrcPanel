@@ -29,9 +29,9 @@ public Plugin myinfo =
 static Database DB;
 static char g_queryCache[1024];
 static char reason[256];
-static int waitingForNote[MAXPLAYERS+1];
-static char menuNoteTarget[32];
-static char menuNoteTargetName[32];
+
+static char menuNoteTarget[MAXPLAYERS+1][32];
+static char menuNoteName[MAXPLAYERS+1][32];
 
 enum struct PlayerData {
 	char id[32];
@@ -226,27 +226,26 @@ public Action Command_AddNoteDisconnected(int client, int args) {
 public int Menu_Disconnected(Menu menu, MenuAction action, int client, int item) {
 	if (action == MenuAction_Select) {
 		int style;
-		menu.GetItem(item, menuNoteTarget, sizeof(menuNoteTarget), style, menuNoteTargetName, sizeof(menuNoteTargetName));
-		CPrintToChat(client, "Enter a note in the chat for {yellow}%s {olive}(%s){default}: (or 'cancel' to cancel)", menuNoteTargetName, menuNoteTarget);
-		waitingForNote[client] = true;
+		menu.GetItem(item, menuNoteTarget[client], sizeof(menuNoteTarget[client]), style, menuNoteName[client], sizeof(menuNoteName[client]));
+		CPrintToChat(client, "Enter a note in the chat for {yellow}%s {olive}(%s){default}: (or type 'cancel' to cancel)", menuNoteName[client], menuNoteTarget[client]);
 	} else if (action == MenuAction_End)	
 		delete menu;
 	return 0;
 }
 
 public Action OnClientSayCommand(int client, const char[] command, const char[] sArgs) {
-	if(client > 0 && waitingForNote[client]) {
-		waitingForNote[client] = false;
+	if(client > 0 && menuNoteTarget[client][0] != '\0') {
 		if(StrEqual(sArgs, "cancel", false)) {
 			PrintToChat(client, "Note cancelled.");
 		} else {
 			char buffer[32];
 			GetClientAuthId(client, AuthId_Steam2, buffer, sizeof(buffer));
-			AddNoteIdentity(buffer, menuNoteTarget, sArgs);
-			LogAction(client, -1, "\"%L\" added note for \"%s\" (%s): \"%s\"", client, menuNoteTargetName, menuNoteTarget, sArgs);
+			AddNoteIdentity(buffer, menuNoteTarget[client], sArgs);
+			LogAction(client, -1, "\"%L\" added note for \"%s\" (%s): \"%s\"", client, menuNoteName[client], menuNoteTarget[client], sArgs);
 			Format(buffer, sizeof(buffer), "%N: ", client);
-			CShowActivity2(client, "[Notes] ", "added a note for {green}%s: {default}\"%s\"", menuNoteTargetName, sArgs);
+			CShowActivity2(client, "[Notes] ", "added a note for {green}%s: {default}\"%s\"", menuNoteName[client], sArgs);
 		}
+		menuNoteTarget[client][0] = '\0';
 		return Plugin_Stop;
 	}
 	return Plugin_Continue;
@@ -295,15 +294,15 @@ public Action Command_AddNote(int client, int args) {
 		}
 		if(args == 1) {
 			ReplyToCommand(client, "Enter the note for %N in the chat: (type 'cancel' to cancel)", target_list[0]);
-			waitingForNote[client] = client;
+			menuNoteTarget[client][0] = target_list[0];
 			return Plugin_Handled;
 		}
-		char auth[32];
-		GetClientAuthId(target_list[0], AuthId_Steam2, auth, sizeof(auth));
-		char authMarker[32];
+		char targetAuth[32];
+		GetClientAuthId(target_list[0], AuthId_Steam2, targetAuth, sizeof(targetAuth), false);
+		char markedByAuth[32];
 		if(client > 0)
-			GetClientAuthId(client, AuthId_Steam2, authMarker, sizeof(authMarker));
-		AddNoteIdentity(auth, authMarker, reason);
+			GetClientAuthId(client, AuthId_Steam2, markedByAuth, sizeof(markedByAuth), false);
+		AddNoteIdentity(markedByAuth, targetAuth, reason);
 		LogAction(client, target_list[0], "\"%L\" added note for \"%L\": \"%s\"", client, target_list[0], reason);
 		CShowActivity(client, "added a note for {green}%N: {default}\"%s\"", target_list[0], reason);
 	}
@@ -639,9 +638,10 @@ void AddNoteIdentity(const char noteCreator[32], const char noteTarget[32], cons
 		LogError("Invalid steamid for note");
 		return;
 	}
-	int size = 2 * strlen(message) + 1;
-	char[] content = new char[size];
-	DB.Escape(message, content, size);
-	DB.Format(g_queryCache, sizeof(g_queryCache), "INSERT INTO `notes` (steamid, markedBy, content) VALUES ('%s', '%s', '%s')", noteTarget, noteCreator, content);
+	DB.Format(g_queryCache, sizeof(g_queryCache), 
+		"INSERT INTO `notes` (steamid, markedBy, content) "...
+		"VALUES ('%s', '%s', '%s')", 
+		noteTarget, noteCreator, message
+	);
 	DB.Query(DB_AddNote, g_queryCache);
 }
