@@ -349,7 +349,7 @@ public Action Command_ListNotes(int client, int args) {
 
 void FormatSelectQuery(Database db, char[] query, int maxlen, const char[] auth) {
 	db.Format(query, maxlen, 
-		"SELECT notes.content, u.last_name as last_alias, markedBy "...
+		"SELECT notes.content, markedBy, u.last_name as last_alias "...
 		"FROM notes "...
 		"JOIN view_panel_user u ON SUBSTRING(markedBy, 9) = u.steamid_part " ...
 		"WHERE SUBSTRING(notes.steamid, 9) = SUBSTRING('%s',9) "...
@@ -540,6 +540,7 @@ public void DB_FindNotes(Database db, DBResultSet results, const char[] error, a
 		while(results.FetchRow()) {
 			count++;
 			DBResult result;
+			//notes.content, u.last_name as last_alias, markedBy
 			results.FetchString(0, reason, sizeof(reason));
 			results.FetchString(1, noteCreator, sizeof(noteCreator), result);
 			if(result == DBVal_Null || noteCreator[0] == '\0') {
@@ -594,6 +595,7 @@ public void DB_ListNotesForPlayer(Database db, DBResultSet results, const char[]
 			CPrintToChat(client, "{green}> Notes for %s:", auth);
 			char noteCreator[32];
 			while(results.FetchRow()) {
+				// notes.content, u.last_name as last_alias, markedBy
 				DBResult result;
 				results.FetchString(0, reason, sizeof(reason));
 				results.FetchString(1, noteCreator, sizeof(noteCreator), result);
