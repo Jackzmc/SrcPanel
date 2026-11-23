@@ -348,9 +348,9 @@ public Action Command_ListNotes(int client, int args) {
 
 void FormatSelectQuery(Database db, char[] query, int maxlen, const char[] auth) {
 	db.Format(query, maxlen, 
-		"SELECT notes.content, markedBy, u.last_name as last_alias "...
+		"SELECT content, markedBy, u2.last_name as markedBy_name "...
 		"FROM notes "...
-		"JOIN view_panel_user u ON SUBSTRING(markedBy, 9) = u.steamid_part " ...
+		"LEFT JOIN view_panel_user u2 ON SUBSTRING(markedBy, 9) = u2.steamid_part " ...
 		"WHERE SUBSTRING(notes.steamid, 9) = SUBSTRING('%s',9) "...
 		"ORDER BY id DESC", 
 		auth
@@ -539,12 +539,13 @@ public void DB_FindNotes(Database db, DBResultSet results, const char[] error, a
 		while(results.FetchRow()) {
 			count++;
 			DBResult result;
-			//notes.content, u.last_name as last_alias, markedBy
+			//notes.content, markedBy, markedBy_name
 			results.FetchString(0, reason, sizeof(reason));
-			results.FetchString(1, noteCreator, sizeof(noteCreator), result);
+			// Get creator's name or fallback to their id
+			results.FetchString(2, noteCreator, sizeof(noteCreator), result);
 			if(result == DBVal_Null || noteCreator[0] == '\0') {
 				// No name for admin, get the raw id:
-				results.FetchString(2, noteCreator, sizeof(noteCreator), result);
+				results.FetchString(1, noteCreator, sizeof(noteCreator), result);
 			}
 			TrimString(reason);
 			if(ParseActions(data, reason)) {
@@ -594,13 +595,14 @@ public void DB_ListNotesForPlayer(Database db, DBResultSet results, const char[]
 			CPrintToChat(client, "{green}> Notes for %s:", auth);
 			char noteCreator[32];
 			while(results.FetchRow()) {
-				// notes.content, u.last_name as last_alias, markedBy
+				// content, markedBy, markedBy_name
 				DBResult result;
 				results.FetchString(0, reason, sizeof(reason));
-				results.FetchString(1, noteCreator, sizeof(noteCreator), result);
+				// Get creator's name, or fallback to their id
+				results.FetchString(2, noteCreator, sizeof(noteCreator), result);
 				if(result == DBVal_Null || noteCreator[0] == '\0') {
 					// No name for admin, get the raw id:
-					results.FetchString(2, noteCreator, sizeof(noteCreator), result);
+					results.FetchString(1, noteCreator, sizeof(noteCreator), result);
 				}
 				CPrintToChat(client, "  {olive}%s: {default}%s", noteCreator, reason);
 			}
