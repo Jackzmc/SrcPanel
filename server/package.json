@@ -35,7 +35,6 @@
     "@fastify/websocket": "^11.3.6",
     "@fluxerjs/core": "^3.3.0",
     "@fluxerjs/types": "^3.3.0",
-    "@fluxerjs/voice": "^3.1.0",
     "@influxdata/influxdb-client": "^1.35.0",
     "@lowly1337/vpk": "^0.2.6",
     "@platformatic/prom-client": "^1.0.0",
