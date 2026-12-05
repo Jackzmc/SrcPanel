@@ -142,7 +142,7 @@ async function saveEdits() {
   }
 
   loading.value = true;
-  const result = await request<{ id: string }>(`/api/admins/${props.steamid}`, {
+  const result = await request<{ adminId: string }>(`/api/admins/${props.steamid}`, {
     method: props.data.admin ? "PUT" : "POST",
     headers: {
       "Content-Type": "application/json",
@@ -157,7 +157,7 @@ async function saveEdits() {
   if ("body" in result) {
     toast.add({
       title: props.data.admin ? "Admin permissions changed" : "Admin powers granted",
-      description: props.data.admin ? `Admin #${props.data.admin.id}` : `Admin #${result.body?.id}`,
+      description: props.data.admin ? `Admin #${props.data.admin.id}` : `Admin #${result.body?.adminId}`,
       color: "success",
     });
   } else {
