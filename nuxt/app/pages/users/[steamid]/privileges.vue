@@ -98,7 +98,7 @@ const editData = ref<PrivilegesEditData>({
 
 const adminErrors = computed(() => {
   const list: string[] = [];
-  if (isSteamIdSame(props.data.user.steamid!, user.value!.user.steamid)) list.push("Cannot edit your own profile");
+  if (isSteamIdSame(props.data.user.id ?? props.data.user.steamid, user.value!.user.steamid)) list.push("Cannot edit your own profile");
   if (!hasPermission("admins.edit")) list.push("You lack the privileges to edit other users' privileges");
   if (props.data.admin && props.data.admin.permissions.immunityLevel < editData.value.base.immunityLevel) list.push("Immunity level cannot be equal or above to your current level");
   if (props.data.user.bansCount > 0) list.push("Player has bans on record");
