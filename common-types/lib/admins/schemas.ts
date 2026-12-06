@@ -16,5 +16,11 @@ export const EditAdminBodySchema = Type.Object({
   name: Type.Optional(Type.String())
 })
 
+export const GrantAdminResponseSchema = Type.Object({
+  id: Type.Number()
+})
+
 export type APIGrantAdminRequest = Static<typeof GrantAdminBodySchema>
 export type APIEditAdminRequest = Static<typeof EditAdminBodySchema>
+
+export type APIGrantAdminResponse = Static<typeof GrantAdminResponseSchema>

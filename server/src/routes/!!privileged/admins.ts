@@ -2,10 +2,11 @@ import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import SteamID from 'steamid';
 import type { AdminData, APIListAdminGroupsResponse, ReadableAdminData } from '@srcpanel/common/User';
 import { computeChanges } from '../../util/index.js';
-import { NO_PERMISSION } from '../../util/responses.js';
-import { EditAdminBodySchema, GrantAdminBodySchema, type APIEditAdminRequest, type APIGrantAdminRequest } from '@srcpanel/common/admins/schemas'
+import { NO_PERMISSION, NOT_FOUND } from '../../util/responses.js';
+import { EditAdminBodySchema, GrantAdminBodySchema, GrantAdminResponseSchema, type APIEditAdminRequest, type APIGrantAdminRequest, type APIGrantAdminResponse } from '@srcpanel/common/admins/schemas'
 import { SteamIdParams, type APISteamIdParams } from '@srcpanel/common/schemas';
 import * as BansRepo from '#/modules/bans/BansRepo.js'
+import type { APIErrorResponse } from '@srcpanel/common/schemas/api'
 
 // TODO: Policy checks
 // TODO: Disable policy checks
@@ -166,60 +167,60 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     }
   )
 
-  fastify.post('/impersonate/:steamid?', async (req: FastifyRequest<{ Params: { steamid: string } }>, reply) => {
-    if (req.params.steamid) {
-      if (!req.user!.hasPermission("admins.impersonate")) return NO_PERMISSION(reply)
-      const user = fastify.authmngr.getAdminExport(req.params.steamid)
-      if (!user) {
-        return reply.code(404).send({
-          error: "USER_NOT_FOUND",
-          message: "User was not found, they must be an admin to impersonate"
-        })
-      }
-      const userDetails = await fastify.users.fetchUser(new SteamID(req.params.steamid))
-      req.session.impersonate = {
-        original: {
+  fastify.post(
+    '/impersonate/:steamid?', 
+    { schema: { params: SteamIdParams }},
+    async (req: FastifyRequest<{ Params: APISteamIdParams }>, reply) => {
+      if (req.params.steamid) {
+        if (!req.user!.hasPermission("admins.impersonate")) return NO_PERMISSION(reply)
+        const user = fastify.authmngr.getAdminExport(req.params.steamid)
+        if (!user) {
+          return NOT_FOUND(reply, "USER", "User was not found, they must be an admin to impersonate")
+        }
+        const userDetails = await fastify.users.fetchUser(new SteamID(req.params.steamid))
+        req.session.impersonate = {
+          original: {
+            user: req.session.user,
+            permissions: req.session.permissions
+          },
+
+        }
+        req.session.user = {
+          name: user.name,
+          steamid: user.steamid,
+          accountid: new SteamID(user.steamid).accountid.toString(),
+          avatarhash: userDetails?.avatarHash,
+          profileurl: userDetails ? `https://avatars.steamstatic.com/${userDetails.avatarHash}_full.jpg` : undefined,
+        }
+        req.session.permissions = user.permissions
+        await req.session.save()
+        return {
           user: req.session.user,
           permissions: req.session.permissions
-        },
-
-      }
-      req.session.user = {
-        name: user.name,
-        steamid: user.steamid,
-        accountid: new SteamID(user.steamid).accountid.toString(),
-        avatarhash: userDetails?.avatarHash,
-        profileurl: userDetails ? `https://avatars.steamstatic.com/${userDetails.avatarHash}_full.jpg` : undefined,
-      }
-      req.session.permissions = user.permissions
-      await req.session.save()
-      return {
-        user: req.session.user,
-        permissions: req.session.permissions
-      }
-    } else {
-      req.session.user = req.session.impersonate!.original.user
-      req.session.permissions = req.session.impersonate!.original.permissions
-      delete req.session.impersonate
-      await req.session.save()
-      return {
-        user: req.session.user,
-        permissions: req.session.permissions
+        }
+      } else {
+        req.session.user = req.session.impersonate!.original.user
+        req.session.permissions = req.session.impersonate!.original.permissions
+        delete req.session.impersonate
+        await req.session.save()
+        return {
+          user: req.session.user,
+          permissions: req.session.permissions
+        }
       }
     }
-  })
+  )
 
   fastify.post(
     '/:steamid', 
-    { schema: { body: GrantAdminBodySchema, params: SteamIdParams }},
-    async (req: FastifyRequest<{ Params: APISteamIdParams, Body: APIGrantAdminRequest}>, reply) => {
+    { schema: { body: GrantAdminBodySchema, params: SteamIdParams, response: GrantAdminResponseSchema }},
+    async (req: FastifyRequest<{ Params: APISteamIdParams, Body: APIGrantAdminRequest, Reply: APIGrantAdminResponse | APIErrorResponse }>, reply) => {
       if (!req.user!.hasPermission("admins.grant")) return NO_PERMISSION(reply)
       const activeBans = await BansRepo.getBansForUser(fastify.db, req.params.steamid, true)
       if (activeBans.length > 0) {
         return reply.code(403).send({
           error: 'POLICY_ERROR',
           message: 'Cannot give privileges to a user who has any active bans',
-          statusCode: 403
         })
       }
       if (!fastify.authmngr.isAdmin(req.params.steamid)) {
@@ -230,7 +231,6 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
           return reply.code(403).send({
             error: 'INVALID_IMMUNITY',
             message: 'You can only add admins to an immunity level at or below yours',
-            statusCode: 403
           })
         }
 
@@ -256,7 +256,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         })
 
         return {
-          adminId: id
+          id
         }
       } else {
         return reply.code(409).send({

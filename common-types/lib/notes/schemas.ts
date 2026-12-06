@@ -1,5 +1,5 @@
 import { Type, type Static } from "typebox";
-import { STEAMID_TYPE } from "../schemas.js";
+import { STEAMID_TYPE } from "../schemas/index.js";
 
 /// QUERY SCHEMA
 

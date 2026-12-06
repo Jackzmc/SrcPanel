@@ -8,7 +8,6 @@
     "exports": {
         "./logs": "./dist/logs.js",
         "./util": "./dist/util.js",
-        "./schemas": "./dist/schemas.js",
         "./format": "./dist/format.js",
         "./cmds/data": "./dist/cmds/data.js",
         "./cmds/util": "./dist/cmds/util.js",
@@ -33,7 +32,9 @@
         "./Share": "./dist/types/Share.js",
         "./shares/downloadWS": "./dist/types/share/downloadWS.js",
         "./Stats": "./dist/types/Stats.js",
-        "./User": "./dist/types/User.js"
+        "./User": "./dist/types/User.js",
+        "./schemas/api": "./dist/schemas/api.js",
+        "./schemas": "./dist/schemas/index.js" 
     },
     "devDependencies": {
         "typescript": "^7.0.2"

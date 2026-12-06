@@ -51,7 +51,7 @@
 <script setup lang="ts">
 import type { APIUserDetails } from "@srcpanel/common/User";
 import { isSteamIdSame } from '#shared/utils'
-import { type APIGrantAdminRequest } from '@srcpanel/common/admins/schemas'
+import { type APIGrantAdminRequest, type APIGrantAdminResponse } from '@srcpanel/common/admins/schemas'
 
 const emit = defineEmits(["refresh"])
 
@@ -143,7 +143,7 @@ async function saveEdits() {
   }
 
   loading.value = true;
-  const result = await request<{ adminId: string }>(`/api/admins/${props.steamid}`, {
+  const result = await request<APIGrantAdminResponse>(`/api/admins/${props.steamid}`, {
     method: props.data.admin ? "PUT" : "POST",
     headers: {
       "Content-Type": "application/json",
@@ -157,9 +157,10 @@ async function saveEdits() {
   });
 
   if ("body" in result) {
+    // body.id exists on POST, PUT returns 204 (null)
     toast.add({
       title: props.data.admin ? "Admin permissions changed" : "Admin powers granted",
-      description: props.data.admin ? `Admin #${props.data.admin.id}` : `Admin #${result.body?.adminId}`,
+      description: props.data.admin ? `Admin #${props.data.admin.id}` : `Admin #${result.body!.id}`,
       color: "success",
     });
   } else {
