@@ -285,7 +285,7 @@ export default class AuthManager {
         const conn = await this.#db.getConnection()
         await conn.beginTransaction()
         const [ok] = await conn.execute<ResultSetHeader>(
-            `INSERT INTO sm_admins (\`authtype\`, \`identity\`, \`password\`, \`flags\`, \`name\`, \`immunity\`) 
+            `INSERT INTO sm_admins (authtype, identity, password, flags, name, immunity) 
             VALUES (:authtype, :identity, :password, :flags, :name, :immunity)`,
             {
                 authtype: admin.authtype || "steam",

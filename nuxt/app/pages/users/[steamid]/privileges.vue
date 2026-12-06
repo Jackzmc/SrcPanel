@@ -51,6 +51,7 @@
 <script setup lang="ts">
 import type { APIUserDetails } from "@srcpanel/common/User";
 import { isSteamIdSame } from '#shared/utils'
+import { type APIGrantAdminRequest } from '@srcpanel/common/admins/schemas'
 
 const emit = defineEmits(["refresh"])
 
@@ -149,9 +150,10 @@ async function saveEdits() {
     },
     body: JSON.stringify({
       immunityLevel: editData.value.base.immunityLevel,
-      flags: editData.value.base.immunityLevel,
-      codes: editData.value.base.codes,
-    }),
+      flags: editData.value.base.flags,
+      webCodes: editData.value.base.codes,
+      groupIds: [...editData.value.groups.values().map(s => s.toString()) ],
+    } as APIGrantAdminRequest),
   });
 
   if ("body" in result) {

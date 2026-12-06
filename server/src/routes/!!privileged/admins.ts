@@ -132,7 +132,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
             immunity,
             flags: req.body.flags,
             codes: req.body.webCodes as string[],
-            groupIds: req.body.groupIds ? req.body.groupIds.split(',') : []
+            groupIds: req.body.groupIds ?? []
           }
           const newAdmin = await fastify.authmngr.editAdmin(admin.id, newAdminData)
 
@@ -234,7 +234,6 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
           })
         }
 
-        const groupIds = req.body.groupIds ? req.body.groupIds.split(',') : []
         const id = await fastify.authmngr.addAdmin({
           authtype: "steam" as const,
           identity: req.params.steamid, // We used to use a specific 0:1 universe/whatever but caused pain
@@ -242,8 +241,8 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
           name: req.body.name || "",
           immunity,
           flags: req.body.flags,
-          codes: req.body.webCodes!,
-          groupIds
+          codes: req.body.webCodes ?? [],
+          groupIds: req.body.groupIds ?? []
         })
 
         await req.user!.log(req.params.steamid, `%client% granted admin to %target% (#%id%)`, {
@@ -252,7 +251,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
             id,
             immunity,
             flags: req.body.flags,
-            groupIds,
+            groupIds: req.body.groupIds?.join(","),
           }
         })
 
