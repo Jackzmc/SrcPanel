@@ -1,7 +1,6 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import SteamID from 'steamid';
 import { APIListPlayersResponse, APIUserDetails, PlayerRecentEntry, UserNameEntry, UserProfileData } from '@srcpanel/common/User';
-import { NOT_FOUND, NO_PERMISSION } from '../../util/responses.js';
 import { ADMINS_DB, TABLE_PREFIX } from '../../core/database.js';
 import { GUARD_REQUIRE_PLAYER } from '../../guards/users.js';
 import PlayerManager from '../../modules/users/PlayerManager.js';
@@ -77,7 +76,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.get('/:steamid/profile', async (req: FastifyRequest<{ Params: { steamid: string } }>, reply): Promise<UserProfileData> => {
     const profile = await fastify.authmngr.getProfileData(req.params.steamid)
-    if (!profile) return NOT_FOUND(reply, "User has no profile data")
+    if (!profile) throw reply.api.errors.notFound("PROFILE", "User has no profile data")
     reply.header("cache-control", "max-age 86400,stale-while-revalidate 0")
     return profile
   })
@@ -89,7 +88,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.post('/:steamid/profile', async (req: FastifyRequest<{ Params: { steamid: string }, Body: UserProfileData }>, reply): Promise<UserProfileData> => {
     if (req.params.steamid !== req.user!.steamid2) {
-      return NO_PERMISSION(reply, "You can only edit your own profile")
+      throw reply.api.errors.noPermission(null, "You can only edit your own profile")
     }
     await fastify.db.query(`
       INSERT INTO \`${ADMINS_DB}\`.panel_user_data (steamid, birth_date, birth_month) 
@@ -98,7 +97,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       [req.user!.steamid2, req.body.birthDate, req.body.birthMonth, req.body.birthDate, req.body.birthMonth]
     )
     
-    return reply.status(204).send()
+    return reply.api.noContent()
   })
 
   fastify.get(

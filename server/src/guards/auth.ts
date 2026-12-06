@@ -1,7 +1,6 @@
 import { UserPrivilegeCode, UserPrivilegeCodes } from "@srcpanel/common/Privileges"
 import { FastifyInstance, FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from "fastify"
 import { RequirePermissionOptions } from "../modules/users/User.js"
-import { NO_PERMISSION } from "../util/responses.js"
 import AuthManager from "../modules/auth/AuthManager.js"
 import { PanelConfigProvider } from "@srcpanel/common/Panel"
 import { sendMissingParamError } from "./responses.js"
@@ -33,7 +32,7 @@ export const GUARD_REQUIRE_PERMISSION = {
     ): preHandlerAsyncHookHandler => {
         return async (req: FastifyRequest, reply: FastifyReply) => {
             const [code, granted] = req.user!.requirePermission(checkCode, options ? options(req) : {})
-            if (!granted) return NO_PERMISSION(reply)
+            if (!granted) throw reply.api.errors.noPermission(code)
             req.setDecorator("permCode", code)
         }
     },
@@ -59,10 +58,7 @@ export const GUARD_REQUIRE_OAUTH_PROVIDER = {
             const cfg = req.server.config.GetProvider(provider)
             const prov = req.server.authmngr.oauth.getProvider(provider)
 
-            if(!!cfg || !prov) return reply.send(401).send({
-                error: "UNKNOWN_PROVIDER",
-                message: "No provider exists with that id"
-            })
+            if(!!cfg || !prov) throw reply.api.errors.notFound("PROVIDER", "Unknown login provider")
             req.setDecorator("provider", {
                 config: cfg,
                 user: prov

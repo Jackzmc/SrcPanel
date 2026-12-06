@@ -1,7 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from "fastify"
 import { sendInvalidParamError, sendMissingParamError } from "./responses.js"
 import type Discussion from "@srcpanel/common/discussions/Discussion"
-import { NOT_FOUND } from "../util/responses.js"
 
 export const GUARD_REQUIRE_DISCUSSION = {
   register(fastify: FastifyInstance) {
@@ -19,7 +18,7 @@ export const GUARD_REQUIRE_DISCUSSION = {
           return sendInvalidParamError(reply, "id")
         }
         const discuss = await req.server.managers.discussions.get(discussId)
-        if(!discuss) return NOT_FOUND(reply, "DISCUSS")
+        if(!discuss) throw reply.api.errors.notFound("DISCUSS")
         req.setDecorator("discussionId", discussId)
         req.setDecorator("discussion", discuss)
     }

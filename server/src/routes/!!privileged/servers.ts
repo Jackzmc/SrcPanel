@@ -2,7 +2,6 @@ import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import { RowDataPacket } from 'mysql2';
 import { join } from 'path';
 import { readFile } from 'fs/promises';
-import { NO_PERMISSION, NOT_FOUND } from '../../util/responses.js';
 import { ServerDetailed, ServerInfo } from '@srcpanel/common/Server';
 import { UserPrivilegeCode } from '@srcpanel/common/Privileges';
 import { TABLE_PREFIX } from '../../core/database.js';
@@ -20,14 +19,9 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.get('/:id', async (req: FastifyRequest<{ Params: { id: 'string' } }>, reply): Promise<ServerInfo> => {
     const server = fastify.servers.getServer(req.params.id)
-    if (!server) {
-      return reply.code(404).send({
-        error: "SERVER_NOT_FOUND",
-        message: "Server not found"
-      })
-    }
+    if (!server) throw reply.api.errors.notFound("SERVER")
     const [code, granted] = req.user!.requirePermission("servers.view", { resourceId: server.id })
-    if (!granted) return NO_PERMISSION(reply, "You do not have permission to view this server (code: " + code + ")", code)
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to view this server")
 
     return server.info
   })
@@ -35,14 +29,9 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.get('/:id/data', async (req: FastifyRequest<{ Params: { id: 'string' } }>, reply): Promise<ServerDetailed> => {
     const server = fastify.servers.getServer(req.params.id)
-    if (!server) {
-      return reply.code(404).send({
-        error: "SERVER_NOT_FOUND",
-        message: "Server not found"
-      })
-    }
+    if (!server) throw reply.api.errors.notFound("SERVER")
     const [code, granted] = req.user!.requirePermission("servers.view", { resourceId: server.id })
-    if (!granted) return NO_PERMISSION(reply, "You do not have permission to view this server (code: " + code + ")", code)
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to view this server")
     const configs = req.user!.hasPermission("servers.configs.read", server.id) && server.Configs?.available ? await server.Configs.getConfigFiles() : null
 
     return {
@@ -56,29 +45,13 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
   })
 
   fastify.get('/:id/configs', async (req: FastifyRequest<{ Params: { id: 'string' }, Querystring: { path: 'string', raw?: boolean } }>, reply) => {
-    // if(req.query.raw && !req.user!.hasPermission("servers.configs.read_raw")) return NO_PERMISSION(reply)
-    // else if(!req.user!.hasPermission("servers.configs.read")) return NO_PERMISSION(reply)
-
     const server = fastify.servers.getServer(req.params.id)
-    if (!server) {
-      return reply.code(404).send({
-        error: "SERVER_NOT_FOUND",
-        message: "Server not found"
-      })
-    } else if (!req.query.path) {
-      return reply.code(401).send({
-        error: "MISSING_CFG_PATH",
-        message: "Provide the path of the config with the ?path parameter"
-      })
-    } else if (!server.Configs?.available) {
-      return reply.code(501).send({
-        error: "NO_CFG_SETUP",
-        message: "Server has no config path configured"
-      })
-    }
+    if (!server) throw reply.api.errors.notFound("SERVER")
+    else if (!req.query.path) throw reply.api.errors.badRequest("MISSING_CFG_PATH", "Provide the path of the config with the ?path parameter") 
+    else if (!server.Configs?.available) throw reply.api.errors.error(501,"NO_CFG_SETUP","Server has no config path configured")
 
     const [code, granted] = req.user!.requirePermission(`servers.configs.${req.query.raw ? 'read_raw' : 'read'}`, { resourceId: server.id })
-    if (!granted) return NO_PERMISSION(reply, "You do not have permission to view server configs", code)
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to view server configs")
 
     const path = join(server.Configs.configDir, req.query.path)
     // Make sure supplied path has no path traversal
@@ -144,14 +117,10 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.get('/:id/activities', async (req: FastifyRequest<{ Params: { id: 'string' } }>, reply) => {
     const server = fastify.servers.getServer(req.params.id)
-    if (!server) {
-      return reply.code(404).send({
-        error: "SERVER_NOT_FOUND",
-        message: "Server not found"
-      })
-    }
+    if (!server) throw reply.api.errors.notFound("SERVER")
+
     const [code, granted] = req.user!.requirePermission("servers.view", { resourceId: server.id })
-    if (!granted) return NO_PERMISSION(reply, "You do not have permission to view this server", code)
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to view server configs")
 
 
     if (server.activityLogId) {
@@ -177,10 +146,11 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.get('/:id/generate-jwt', async (req: FastifyRequest<{ Params: { id: 'string' } }>, reply) => {
     const server = fastify.servers.getServer(req.params.id)
+    if (!server) throw reply.api.errors.notFound("SERVER")
 
-    if (!server) return NOT_FOUND(reply, "Server")
     const [code, granted] = req.user!.requirePermission("servers.generate_jwt", { resourceId: server.id })
-    if (!granted) return NO_PERMISSION(reply, "You do not have permission to generate a JWT for this server", code)
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to generate a JWT for this server")
+
     const token = await server.Plugin.generateToken(req.user!.steamid2)
     await req.user!.log(null, `%client% generated auth token for %server%`, {
       code,
@@ -195,9 +165,11 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.post('/:id/start', async (req: FastifyRequest<{ Params: { id: 'string' } }>, reply) => {
     const server = fastify.servers.getServer(req.params.id)
-    if (!server) return NOT_FOUND(reply, "Server")
+    if (!server) throw reply.api.errors.notFound("SERVER")
+
     const [code, granted] = req.user!.requirePermission("servers.action.builtin.start", { resourceId: server.id })
-    if (!granted) return NO_PERMISSION(reply, "You do not have permission to start this server", code)
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to start this server")
+
     try {
       await server.start()
       await req.user!.log(null, `%client% ran action %namespace%:%command%`, {
@@ -220,11 +192,11 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.post('/:id/action/:action', async (req: FastifyRequest<{ Params: { id: string, action: string } }>, reply) => {
     const server = fastify.servers.getServer(req.params.id)
-    if (!server) return NOT_FOUND(reply, "Server")
+    if (!server) throw reply.api.errors.notFound("SERVER")
 
     if (!server.canPerformCommands) {
-      return reply.status(503).send({
-        error: "SERVER_UNAVAILABLE",
+      throw reply.api.errors.generic(503, {
+        error: "SERVER_UNAVAILABLE", 
         message: "Command support is not available on this server at this time."
       })
     }
@@ -237,7 +209,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     }
 
     const [code, granted] = req.user!.requirePermission(`servers.plugin.${namespace}.${command}` as UserPrivilegeCode, { resourceId: server.id })
-    if (!granted) return NO_PERMISSION(reply, undefined, code)
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to perform that action")
 
     await req.user!.log(null, `%client% ran action %namespace%:%command%`, {
       code,
@@ -257,12 +229,12 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.post('/:id/cmd', async (req: FastifyRequest<{ Params: { id: string }, Querystring: { 'no-response'?: boolean }, Body: string }>, reply) => {
     const server = fastify.servers.getServer(req.params.id)
-    if (!server) return NOT_FOUND(reply, "Server")
+    if (!server) throw reply.api.errors.notFound("SERVER")
 
     if (req.body.includes("rcon_password"))
-      return NO_PERMISSION(reply, "You do not have permission to run that command")
+      throw reply.api.errors.noPermission(null, "You do not have permission to perform that action")
     const [code, granted] = req.user!.requirePermission("servers.plugin.default." + req.params.id as UserPrivilegeCode, { resourceIds: [server.id] })
-    if (!granted) return NO_PERMISSION(reply, "You do not have permission to run commands on this server", code)
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to perform that action")
 
     if (!server.canPerformCommands) {
       return reply.code(400).send({
@@ -283,7 +255,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     // })
     const response = await server.performAction(req.body, "default")
     if (req.query['no-response'])
-      return reply.status(204).send()
+      return reply.api.noContent()
     else return {
       resultType: response.type,
       result: response.result,
@@ -293,9 +265,11 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.post('/:id/stop', async (req: FastifyRequest<{ Querystring: { force?: boolean }, Params: { id: 'string' } }>, reply) => {
     const server = fastify.servers.getServer(req.params.id)
-    if (!server) return NOT_FOUND(reply, "Server")
+    if (!server) throw reply.api.errors.notFound("SERVER")
+
     const [code, granted] = req.user!.requirePermission(req.query.force ? "servers.action.builtin.stop" : "servers.action.builtin.request_stop", { resourceId: server.id })
-    if (!granted) return NO_PERMISSION(reply, "You do not have permission to stop this server", code)
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to stop this server")
+
     try {
       await server.stop(Boolean(req.query.force))
       await req.user!.log(null, `%client% ran action %namespace%:%command%`, {
@@ -309,12 +283,8 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       // If not systemd, hope server auto restarts
       reply.status(204).send()
     } catch (err: any) {
-      console.log('error', err)
-      return reply.code(500).send({
-        error: "SERVER_ERROR",
-        message: "Server returned an error on shutdown: " + err.message,
-        code: 500
-      })
+      req.log.error({ err }, 'server stop error')
+      throw reply.api.errors.internal("SERVER_ERROR", "Server returned an error on shutdown: " + err.message)
     }
   })
 
@@ -324,16 +294,13 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.get('/:id/logs', async (req: FastifyRequest<{ Params: { id: 'string' } }>, reply) => {
     const server = fastify.servers.getServer(req.params.id)
-    if (!server) {
-      return reply.status(404).send({
-        error: "SERVER_NOT_FOUND",
-        message: "Unknown server with that id",
-      })
-    }
+    if (!server) throw reply.api.errors.notFound("SERVER")
+
     const [code, granted] = req.user!.requirePermission("servers.view_console", { resourceId: server.id })
-    if (!granted) return NO_PERMISSION(reply, "You do not have permission to view the server console", code);
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not view this resource")
+
     if (!server.Console) {
-      return reply.status(401).send({
+      throw reply.api.errors.generic(501, {
         error: "NO_LOG_SUPPORT",
         message: "Server does not support logs"
       })

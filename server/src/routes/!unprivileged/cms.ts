@@ -1,5 +1,4 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyReply, FastifyRequest } from 'fastify';
-import { NOT_FOUND } from '../../util/responses.js';
 import QuickLRU from 'quick-lru';
 import { ADMINS_DB } from '../../core/database.js';
 const CMS_CONFIG = {
@@ -21,9 +20,8 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     })
 
     fastify.get('/:table', async (req: FastifyRequest<{ Params: { table: string }}>, reply: FastifyReply) => {
-        if(!Object.keys(CMS_CONFIG.tables).includes(req.params.table)) {
-            return NOT_FOUND(reply, req.params.table, "CMS table not found")
-        }
+        if(!Object.keys(CMS_CONFIG.tables).includes(req.params.table)) 
+            throw reply.api.errors.notFound(req.params.table, "CMS table not found")
         if(cache.has(req.params.table)) {
             return cache.get(req.params.table)
         }

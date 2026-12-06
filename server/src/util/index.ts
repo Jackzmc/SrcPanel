@@ -75,10 +75,12 @@ export async function tryResolveIPv4(host: string): Promise<string|null> {
 export class ErrorWithCode extends Error {
     code: string
     statusCode: number
-    constructor(_code: string, message: string, statusCode = 500) {
+    extraFields?: Record<string, any> = {}
+    constructor(_code: string, message: string, statusCode = 500, extraFields: Record<string, any> = {}) {
         super(message)
         this.code = _code
         this.statusCode = statusCode
+        this.extraFields = extraFields
     }
 }
 

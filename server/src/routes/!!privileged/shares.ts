@@ -122,10 +122,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       const children = await fastify.steam.getCollectionChildren(req.params.publishedfileid, req.signal)
       const details = await fastify.steam.getItemDetails([req.params.publishedfileid], req.signal)
 
-      if(details.length === 0) return reply.status(404).send({
-        error: "ITEM_NOT_FOUND",
-        message: "No item found in workshop"
-      })
+      if(details.length === 0) throw reply.api.errors.notFound("ITEM", "No item found in steam workshop")
 
       req.log.debug({ shareId: req.params.shareId, destinations, isCollection: children != null }, "download requested")
 

@@ -1,12 +1,11 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
-import { NO_PERMISSION } from '../../util/responses.js';
 import Server from '../../modules/servers/Server.js';
 import { CustomServerGroup } from '../../modules/servers/groups/CustomServerGroup.js';
 import { DynamicServerGroup } from '../../modules/servers/groups/DynamicServerGroup.js';
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
   fastify.get('/', async (req, reply) => {
-    if (!req.user!.hasPermission("panel.view")) return NO_PERMISSION(reply)
+    if (!req.user!.hasPermission("panel.view")) throw reply.api.errors.noPermission("panel.view")
     return fastify.config.Config
   })
 
@@ -39,7 +38,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
   })
 
   fastify.post('/restart', async (req, reply) => {
-    if (!req.user!.hasPermission("panel.restart")) return NO_PERMISSION(reply)
+    if (!req.user!.hasPermission("panel.restart")) throw reply.api.errors.noPermission("panel.restart")
     await reply.status(204).send()
     await fastify.close()
     process.exit()
@@ -48,21 +47,6 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
   fastify.post('/update-admins', async (req, reply) => {
     await fastify.authmngr.refreshAdmins()
     await reply.status(204).send()
-  })
-
-  fastify.get('/groups', async (req, reply) => {
-    // if(!req.user.hasPermission("panel.restart")) return NO_PERMISSION(reply)
-    const groups = fastify.servers.Groups
-    return reply.send(groups)
-  })
-
-  fastify.delete('/groups/:id', async (req: FastifyRequest<{ Params: { id: string } }>, reply) => {
-    // await fastify.servers.deleteGroup(req.params.id)
-    // const group = await fastify.server
-  })
-
-  fastify.put('/groups/:id', async (req: FastifyRequest<{ Params: { id: string } }>, reply) => {
-    // await fastify.servers.setGroup(req.params.id, req.body)
   })
 
   fastify.get('/servers', async (req, reply) => {

@@ -1,6 +1,5 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import { APIBanFlags, APIBanResponse, type ListAPIBan } from '@srcpanel/common/Ban';
-import { NOT_FOUND } from '../../util/responses.js';
 import { CreateBanAppealQuerySchema, type APICreateAppealQuery } from '@srcpanel/common/bans/schemas';
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
@@ -40,27 +39,20 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     }, 
     async (req: FastifyRequest<{ Params: { id: number }, Querystring: APICreateAppealQuery }>, reply) => {
     const ban = await fastify.managers.bans.getBan(req.params.id)
-    if (!ban) {
-      return NOT_FOUND(reply, "Ban")
-    }
+    if (!ban) throw reply.api.errors.notFound("BAN")
+
     if (ban.flags & APIBanFlags.Suspended) {
-      return reply.status(409).send({
+      throw reply.api.errors.generic(409, {
         error: "BAN_SUSPENDED",
         message: "The specified ban is suspended/in-active"
       })
     } else if (ban.flags & APIBanFlags.AppealBanned) {
-      return reply.status(403).send({
-        error: "APPEAL_DENIED",
-        message: "This ban cannot be appealed"
-      })
+      throw reply.api.errors.noPermission("APPEAL_DENIED", "This ban cannot be appealed")
     }
 
     const appeals = await fastify.managers.bans.getAppeals(ban.id)
     if (appeals.length > 0) {
-      return reply.status(409).send({
-        error: "APPEAL_EXISTS",
-        message: "There is already pending appeal for this ban"
-      })
+      throw reply.api.errors.badRequest("APPEAL_EXISTS", "There is already pending appeal for this ban")
     }
 
     const id = await fastify.managers.bans.insertBanAppeal(ban.id, req.query.message, req.ip)

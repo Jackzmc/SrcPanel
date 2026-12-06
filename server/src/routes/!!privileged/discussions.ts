@@ -1,6 +1,5 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import { APIComment, APIDiscussion, APIDiscussionCreateResponse, APIDiscussionFlags, APIDiscussionType, type APIDiscussionWithSubmissions, type APISubmitCommentResponse } from '@srcpanel/common/Discussions';
-import { NO_PERMISSION } from '../../util/responses.js';
 import { NamespacedMetric } from '../../modules/metrics/influx.js';
 import { GUARD_REQUIRE_DISCUSSION } from '#/guards/discussions.js'
 import { mapDiscussionType } from '../../modules/discussions/index.js';
@@ -81,7 +80,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     async (req: FastifyRequest<{ Body: APIEditDiscussionRequest, Params: { id: string } }>, reply) => {
       const discuss = GUARD_REQUIRE_DISCUSSION.get(req)
       if (discuss.creatorId !== req.user!.steamid2) {
-        return NO_PERMISSION(reply, "You can only edit your own discussions")
+        throw reply.api.errors.noPermission(null, "You can only edit your own discussions")
       }
       const newDiscuss = {
         ...req.body,

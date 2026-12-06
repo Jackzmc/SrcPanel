@@ -20,10 +20,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
             [ req.params.id, req.params.id ]
         )
         if(appeals.length === 0) {
-            return reply.status(404).send({
-                error: "NOT_FOUND",
-                message: "No appeals found with the given id or for that ban id"
-            })
+            throw reply.api.errors.notFound("APPEAL", "No appeals found with the given id or for that ban id")
         }
 
         return {

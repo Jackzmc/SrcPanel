@@ -1,9 +1,7 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
-import { NO_PERMISSION } from '../../util/responses.js';
 import { APILogData, APILogQueryResult } from '@srcpanel/common/Logs';
 import { sendInvalidParamError } from '../../guards/responses.js';
 import { FetchLogsParamsSchema, FetchLogsQuerySchema, type APIFetchLogsParams, type APIFetchLogsQuery } from '@srcpanel/common/logs/schemas'
-import LogsManager from '../../modules/logs/LogsManager.js';
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
 
@@ -54,7 +52,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
   )
 
   fastify.post("/:id/redact", async (req: FastifyRequest<{ Params: { id: 'string' } }>, reply) => {
-    if (!req.user!.hasPermission("logs.redact")) return NO_PERMISSION(reply)
+    if (!req.user!.hasPermission("logs.redact")) throw reply.api.errors.noPermission("logs.redact")
     const id = parseInt(req.params.id)
     if (isNaN(id)) {
       return sendInvalidParamError(reply, "id")
@@ -62,10 +60,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
     const log = await fastify.logs.getLog(id)
     if (!log) {
-      return reply.code(404).send({
-        error: "NOT_FOUND",
-        message: `Could not find log id ${req.params.id}`
-      })
+      throw reply.api.errors.notFound("LOG", `Could not find log id ${req.params.id}`)
     }
 
     if (log.type === "CHAT" || (log.type === "ACTION" && log.message.includes("sm_chat"))) {

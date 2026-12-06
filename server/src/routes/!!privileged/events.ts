@@ -1,7 +1,6 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import { RowDataPacket } from 'mysql2';
 import { APIEvent, APIEventDetailed, APIWeekAvailability, EventDataSubmission } from '@srcpanel/common/Event';
-import { NOT_FOUND } from '../../util/responses.js';
 import { ADMINS_DB, MAIN_DB, TABLE_PREFIX } from '../../core/database.js';
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
@@ -28,7 +27,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
             })
         }
     })
-    fastify.get('/:id', async(req: FastifyRequest<{Params: {id: string}}>, reply): Promise<APIEventDetailed<string>> => {
+    fastify.get('/:id', async(req: FastifyRequest<{Params: {id: string}}>, reply) => {
         const [rows] = await fastify.db.query<RowDataPacket[]>(`
             SELECT e.*, u.last_name as creator_name 
             FROM ${ADMINS_DB}.${TABLE_PREFIX}_events e 
@@ -72,9 +71,9 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
                 range: [row.min_date, row.max_date],
                 hourRange: [row.min_hour, row.max_hour],
                 weeks: Object.values(weeks).sort((a,b) => a.startDate - b.startDate),
-            }
+            } as APIEventDetailed<string>
         } else {
-            return NOT_FOUND(reply, "Event")
+            throw reply.api.errors.notFound("EVENT")
         }
     })
 

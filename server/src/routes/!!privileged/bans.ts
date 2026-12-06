@@ -1,8 +1,8 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import { APIBanFlags } from '@srcpanel/common/Ban';
-import { NO_PERMISSION, NOT_FOUND } from '../../util/responses.js';
 import { AddBanBodySchema, EditBanBodySchema, type APIAddBanRequest, type APIEditBanRequest } from '@srcpanel/common/bans/schemas'
 import { SteamIdParams, type APISteamIdParams } from '@srcpanel/common/schemas'
+import { GUARD_REQUIRE_PERMISSION } from '../../guards/auth.js';
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
     fastify.route({
@@ -26,16 +26,15 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
                 }
             }
         },
+        preHandler: [ GUARD_REQUIRE_PERMISSION.prehandler("bans.edit") ],
         async handler(req: FastifyRequest<{ Body: APIEditBanRequest, Params: { id: number } }>, reply) {
-            if(!req.user!.hasPermission("bans.edit")) return NO_PERMISSION(reply)
+            if(!req.user!.hasPermission("bans.edit")) throw reply.api.errors.noPermission("bans.edit")
             const existingBan = await fastify.managers.bans.getBan(req.params.id)
-            if(!existingBan) {
-                return NOT_FOUND(reply, "Ban")
-            }
+            if(!existingBan) throw reply.api.errors.notFound("BAN")
             // Check if they are creator or if CONSOLE (automatic ban), can always edit
             const isCreator = existingBan.executor.id === "CONSOLE" || req.user!.equals(existingBan.executor.id) 
             const [code, granted] = req.user!.requirePermission("bans.edit", { isCreator })
-            if(!granted) return NO_PERMISSION(reply)
+            if(!granted) throw reply.api.errors.noPermission("bans.edit")
 
             // Make the user claim any automatic bans they edit:
             if(existingBan.executor.id === "CONSOLE") {
@@ -132,7 +131,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         async handler(req: FastifyRequest<{ Params: { id: number }, Querystring: { filter: string } }>, reply) {
             const ban = await fastify.managers.bans.getBan(req.params.id)
             // No appeals if no ban
-            if(!ban) return NOT_FOUND(reply, "Ban")
+            if(!ban) throw reply.api.errors.notFound("BAN")
 
             const appeals = fastify.managers.bans.getAppeals(ban.id)
 
@@ -147,7 +146,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         '/:steamid', 
         { schema: { body: AddBanBodySchema, params: SteamIdParams }},
         async(req: FastifyRequest<{ Body: APIAddBanRequest, Params: APISteamIdParams }>, reply) => {
-            if(!req.user!.hasPermission("bans.create")) return NO_PERMISSION(reply)
+            if(!req.user!.hasPermission("bans.create")) throw reply.api.errors.noPermission("bans.create")
             if(fastify.authmngr.isAdmin(req.params.steamid)) {
                 return reply.status(403).send({
                     error: "IS_ADMIN",
@@ -216,16 +215,16 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         async handler(req: FastifyRequest<{ 
             Params: { id: number }
         }>, reply) {
-            if(!req.user!.hasPermission("bans.delete")) return NO_PERMISSION(reply)
+            if(!req.user!.hasPermission("bans.delete")) throw reply.api.errors.noPermission("bans.delete")
             const existingBan = await fastify.managers.bans.getBan(req.params.id)
 
             if(!existingBan) {
-                return NOT_FOUND(reply, "Ban")
+                throw reply.api.errors.notFound("BAN")
             }
             // Check if they can edit this
             const isCreator = req.user!.equals(existingBan.executor.id) 
             const [code, granted] = req.user!.requirePermission("bans.delete", { isCreator })
-            if(!granted) return NO_PERMISSION(reply)
+            if(!granted) throw reply.api.errors.noPermission("bans.delete")
 
             await fastify.managers.bans.deleteBan(req.params.id)
 

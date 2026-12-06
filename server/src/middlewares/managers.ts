@@ -2,11 +2,11 @@ import { FastifyInstance } from 'fastify';
 import FastifyPlugin from 'fastify-plugin'
 import User from '../modules/users/User.js';
 import { SESSION_VERSION } from '../routes/auth/steam.js';
-import { NOT_LOGGED_IN } from '../util/responses.js';
 
 import * as Sentry from '@sentry/node'
 import { CACHE_FOLDER, CONFIG_FOLDER, CoreModules, DATA_FOLDER } from '../core/index.js';
 import { registerPlugin } from '../modules/metrics/prometheus.js';
+import { generateResponseAPI } from './api.js';
 
 
 
@@ -34,11 +34,14 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
   fastify.decorate('data', options.modules.dataManager)
   fastify.decorate('logs', options.modules.logsManager)
 
+  fastify.decorateRequest("user")
+  fastify.decorateReply("api")
+
   fastify.addHook('preHandler', async (req, reply) => {
     if (req.session?.user) {
       if (req.session.version !== SESSION_VERSION) {
         await req.session.destroy()
-        return NOT_LOGGED_IN(reply, "SESSION_EXPIRED", `Session has expired (target:${SESSION_VERSION}, cur:${req.session.version})`)
+        throw reply.api.errors.notLoggedIn("SESSION_EXPIRED", `Session has expired (target:${SESSION_VERSION}, cur:${req.session.version})`)
       }
       req.user = new User(fastify, req.session.user.steamid)
     } else if (req.headers['x-apikey'] || req.headers['authorization']) {
@@ -46,11 +49,11 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
       if (typeof req.headers['authorization'] === 'string') {
         const split = req.headers['authorization'].split(" ")
         if (split.length == 2 && split[0].toLowerCase() == "Bearer") token = split[1]
-        else return NOT_LOGGED_IN(reply, "INVALID_APIKEY", "Invalid token or token type, must be Bearer <token>")
+        else throw reply.api.errors.notLoggedIn("INVALID_APIKEY", "Invalid token or token type, must be Bearer <token>")
       } else if (typeof req.headers['x-apikey'] == 'string') {
         token = req.headers['x-apikey']
       } else {
-        return NOT_LOGGED_IN(reply, "INVALID_APIKEY", "Missing or invalid x-apikey or authorization header")
+        throw reply.api.errors.notLoggedIn("INVALID_APIKEY", "Missing or invalid x-apikey or authorization header")
       }
 
       const apikey = await fastify.authmngr.getAPIKey(token)
@@ -66,7 +69,8 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
         ip_address: req.ip
       })
     }
-  })
 
+    reply.api = generateResponseAPI(reply)
+  })
 }
 export default FastifyPlugin(db)

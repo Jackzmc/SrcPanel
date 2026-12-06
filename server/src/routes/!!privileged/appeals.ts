@@ -1,10 +1,9 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import { APIBanFlags, BanAppealState } from '@srcpanel/common/Ban';
-import { NO_PERMISSION } from '../../util/responses.js';
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
     fastify.post('/:appealid/approve', async(req: FastifyRequest<{Params: { appealid: string }}>, reply) => {
-        if(!req.user!.hasPermission("bans.appeals.manage")) return NO_PERMISSION(reply)
+        if(!req.user!.hasPermission("bans.appeals.manage")) throw reply.api.errors.noPermission("bans.appeals.manage")
         // Suspend the ban by grabbing the id from appeal
         await fastify.db.execute(
             `UPDATE bans SET flags = ~flags & ${APIBanFlags.Suspended} WHERE id = (SELECT ban_id FROM ban_appeals WHERE id = ?)`,
@@ -27,7 +26,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     })
 
     fastify.post('/:appealid/reject', async(req: FastifyRequest<{Params: { appealid: string }, Querystring: { reason: string }}>, reply) => {
-        if(!req.user!.hasPermission("bans.appeals.manage")) return NO_PERMISSION(reply)
+        if(!req.user!.hasPermission("bans.appeals.manage")) throw reply.api.errors.noPermission("bans.appeals.manage")
         if(!req.query.reason) {
             return reply.status(400).send({
                 error: "INVALID_REJECT",

@@ -123,6 +123,9 @@ declare module 'fastify' {
   export interface FastifyRequest {
     user?: User,
   }
+  export interface FastifyReply {
+    api: ReturnType<typeof generateResponseAPI>
+  }
   interface Session extends CustomFastifySession { }
 }
 
@@ -146,6 +149,7 @@ import LogsManager from './modules/logs/LogsManager.js'
 import { TABLE_PREFIX } from './core/database.js'
 import type BansManager from './modules/bans/BansManager.js'
 import fastifyRateLimit from '@fastify/rate-limit'
+import type { generateResponseAPI } from './middlewares/api.js'
 
 await app.register(internalMetrics)
 
@@ -153,11 +157,18 @@ app.setErrorHandler(async (error, request, reply) => {
   // This is a *little* hacky but want consistent errors.
   // Unfortunately some things throw errors such as rate limits
   let statusCode = 500
-  const obj: Record<string, any> = {
+  let obj: Record<string, any> = {
     code: "INTERNAL_SERVER_ERROR",
     message: "An unexpected internal error has occurred"
   }
-  if(error instanceof Error) {
+  if(error instanceof ErrorWithCode) {
+    statusCode = error.statusCode
+    obj = {
+      code: error.code,
+      message: error.message,
+      ...error.extraFields
+    }
+  } else if(error instanceof Error) {
     if('code' in error && typeof error.code === "string") obj.code = error.code
     if('statusCode' in error && typeof error.statusCode === "number") statusCode = error.statusCode
     obj.message = error.message
@@ -339,11 +350,8 @@ async function setupNotFound(app: FastifyInstance) {
       max: 4,
       timeWindow: 500
     }),
-  }, (req: FastifyRequest, reply: FastifyReply) => {
-    return reply.status(404).send({
-      error: "NOT_FOUND",
-      message: `Route ${req.method} "${req.url}" not found`
-    })
+  }, async (req: FastifyRequest, reply: FastifyReply) => {
+    throw reply.api.errors.notFound(null, `Route ${req.method} "${req.url}" not found`)
   })
 }
 
