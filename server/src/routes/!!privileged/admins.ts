@@ -212,7 +212,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.post(
     '/:steamid', 
-    { schema: { body: GrantAdminBodySchema, params: SteamIdParams, response: GrantAdminResponseSchema }},
+    { schema: { body: GrantAdminBodySchema, params: SteamIdParams }},
     async (req: FastifyRequest<{ Params: APISteamIdParams, Body: APIGrantAdminRequest, Reply: APIGrantAdminResponse | APIErrorResponse }>, reply) => {
       if (!req.user!.hasPermission("admins.grant")) reply.api.errors.noPermission("admins.grant")
       const activeBans = await BansRepo.getBansForUser(fastify.db, req.params.steamid, true)
