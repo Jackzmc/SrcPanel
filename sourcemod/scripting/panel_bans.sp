@@ -439,10 +439,10 @@ public void DB_GenericCallback(Database db, DBResultSet results, const char[] er
 }
 
 /** 
- * Formats a %L string, but with steamid always, even if its pending
+ * Formats like %L string format, but with steamid always, even if its pending
  */
 void FormatUserLog(char[] buffer, int maxlen, int client) {
-    if(!IsClientInGame(client)) return;
+    if(!IsClientConnected(client)) return ;
     GetClientAuthId(client, AuthId_Steam2, buffer, maxlen, false);
     Format(buffer, maxlen, "\"%N<%d><%s><>\"", client, GetClientUserId(client), buffer);
 }
