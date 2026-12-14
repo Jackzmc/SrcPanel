@@ -121,7 +121,7 @@ export default class Share {
     };
     // Maybe a liiitle hacky, but send an event for every log and progress on connect
     this.#steamQueue.logs.forEach((log) => bound.log(log,undefined))
-    this.#steamQueue.itemsProgress.forEach((item) => bound.progress(item,undefined))
+    this.#steamQueue.items.forEach((data) => bound.progress(data.progress,data.entry.item.publishedfileid, data.entry.item))
 
     for (const [e, fn] of Object.entries(bound)) this.#event.on(e, fn);
     return () => {
