@@ -150,7 +150,7 @@ export default class ServerManager {
       if(server) {
         client._setServer(server,)
         server.plugin?._setSocket(client)
-        server._setGameInfo(record.appid, record.gameVersion)
+        server.setGameInfo(record.appid, record.gameVersion)
         liveLog.info({ host: client.Host, server: server.id, appid: `${record.appid}/${record.gameVersion}`}, 'authenticated')
         METRIC_SERVERS_LIVE_AUTH_COUNT.inc({ appid: record.appid, game_version: record.gameVersion })
         return true

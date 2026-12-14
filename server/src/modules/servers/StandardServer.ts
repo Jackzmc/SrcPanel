@@ -47,18 +47,6 @@ export default class StandardServer extends Server implements IAction {
         }
     }
     
-    async stopWait( force: boolean, timeoutSeconds: number ): Promise<boolean> {
-        if(!await this.stop(force)) return false
-        // The stop happens a frame after, wait a second
-        await sleep(1000) 
-        // Wait until socket re-established
-        while(!this.plugin.authenticated && timeoutSeconds > 0) {
-            timeoutSeconds -= 1000
-            await sleep(1000)
-        }
-        return timeoutSeconds > 0
-    }
-
     async performAction(command: string, namespace: string, runAsUser?: User): Promise<ActionResponse> {
         if(this.plugin?.available) {
             return await this.plugin.performAction(command, namespace)

@@ -53,10 +53,6 @@ export default class DockerServer extends Server implements IAction {
     return await this.#instance.stop(force)
   }
 
-  public async stopWait(force: boolean, timeoutSeconds?: number): Promise<boolean> {
-    return this.#instance.stop(force)
-  }
-
   async #performBuiltin(command: string) {
     switch (command) {
       case "start": {
@@ -127,7 +123,7 @@ export default class DockerServer extends Server implements IAction {
   public override async update(bypassCache = false) {
     // Don't need to do a refresh if we have plugin data
     if (!this.plugin || !this.plugin.authenticated)
-      await this.getStatus(bypassCache, this.game, this.ip, this.port)
+      await this.getGamedigStatus(bypassCache)
 
     const state = await this.#instance.state()
     this._online = state.Running

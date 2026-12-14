@@ -270,15 +270,25 @@ export default abstract class Server implements IAction {
   get name(): string | undefined {
     return this._options.name;
   }
+  /**
+   * The public hostname of server
+   */
   get host(): string {
     return this._options.public.host;
+  }
+  /**
+   * The internal hostname of server, or the public hostname if not set
+   */
+  get #internalHost(): string {
+    return this._options.internal?.host ?? this.host
   }
   get ip(): string {
     return this.#publicIp!;
   }
   get port(): number {
     return this._options.public.port;
-  }
+  } 
+  /** The game type, matching gamedig's type */
   get game(): string {
     return this._options.game ?? this._group.Game!;
   }
@@ -376,7 +386,12 @@ export default abstract class Server implements IAction {
     return this._appId;
   }
 
-  _setGameInfo(appid: number, version: string) {
+  /**
+   * Sets the known game information
+   * @param appid steam appid, if any
+   * @param version version string (any format)
+   */
+  setGameInfo(appid: number | null, version: string) {
     this._appId = appid;
     this._gameVersion = version;
   }
@@ -396,10 +411,22 @@ export default abstract class Server implements IAction {
     };
   }
 
+  /**
+   * Starts the server, if possible
+   */
   abstract start(): Promise<void>;
+  /**
+   * Stops the server
+   * @param force if false, players online may stop the operation, if true, stop is forced
+   */
   abstract stop(force: boolean): Promise<boolean>;
-  abstract stopWait(force: boolean, timeoutSeconds: number): Promise<boolean>;
 
+  /**
+   * Perform a specific command on the server
+   * @param command the command
+   * @param namespace the namespace to run as ('builtin', or 'default')
+   * @param runAsUser (unused) an optional user to run the command as, checking for permissions 
+   */
   abstract performAction(
     command: string,
     namespace: string,
@@ -407,24 +434,24 @@ export default abstract class Server implements IAction {
   ): Promise<ActionResponse>;
 
   /**
-   * Trigger update (status update, DNS IP addr resolv.)
-   * @param bypassCache
+   * Trigger an update of internal data (status update, DNS IP addr resolv.)
+   * @param forceUpdateStatus if true, forces status to update
    * @returns
    */
-  async update(bypassCache: boolean = false): Promise<void> {
+  async update(forceUpdateStatus: boolean = false): Promise<void> {
     // Only get status via gamedig if there's no plugin/live connection
     if (!this.plugin || !this.plugin.authenticated)
-      await this.getStatus(
-        bypassCache,
-        this.game,
-        this.internalIp,
-        this.internalPort,
+      await this.getGamedigStatus(
+        forceUpdateStatus,
       );
 
     if (Date.now() - this.#ipLastResolvedTime >= DNS_LOOKUP_INTERVAL_MS)
       await this.#updateIPs();
   }
 
+  /**
+   * Updates the resolved internal and public IPs
+   */
   async #updateIPs(): Promise<void> {
     this._log.trace("updating ip addresses");
 
@@ -464,21 +491,16 @@ export default abstract class Server implements IAction {
     this.#ipLastResolvedTime = Date.now();
   }
 
-  /** Processes an incoming websocket request/payload */
-  processWSRequest(client: SocketClientUser, payload: ClientOutPayload) {
-    switch (payload.type) {
-      // this.Console?.sendHistory(client)
-      case "req_logs":
-        this.console?.sendHistory(client);
-        break;
-    }
-  }
-
-  protected async getStatus(
+  /**
+   * Gets the latest status from gamedig (query protocol)
+   * @param bypassCache 
+   * @param type 
+   * @param host 
+   * @param port 
+   * @returns 
+   */
+  protected async getGamedigStatus(
     bypassCache: boolean,
-    type: string,
-    host: string,
-    port: number,
   ) {
     const now = Date.now();
     if (
@@ -490,9 +512,9 @@ export default abstract class Server implements IAction {
     this._lastRefresh = now;
     try {
       const state = await this.#gamedig.query({
-        type: type,
-        host: host,
-        port: port,
+        type: this.game,
+        host: this.internalIp,
+        port: this.internalPort,
         givenPortOnly: true,
         socketTimeout: 3000,
         attemptTimeout: 5000,
@@ -513,12 +535,17 @@ export default abstract class Server implements IAction {
     } catch (err: any) {
       // this._log.trace({ id: this.id, host, port, type }, "gamedig", err.stack)
       if (!err.message.includes("Failed all ")) {
-        this._log.error(`host=${host} getStatus error: `, err);
+        this._log.error({ err, host: this.#internalHost }, `gamedig error`);
       }
       this.updateStatus(null, "gamedig");
     }
   }
 
+  /**
+   * Updates the recorded status of the server
+   * @param data 
+   * @param source Where this information came from (gamedig, live plugin, etc)
+   */
   updateStatus(
     data: ServerStatusData | null = null,
     source: ServerStatusSource,
@@ -558,6 +585,11 @@ export default abstract class Server implements IAction {
       METRIC_SERVERS_STATUS_PLAYERS.set(promLabels, data.players.length);
   }
 
+  /**
+   * Update the state of a connected user
+   * @param user 
+   * @param connected is user connected
+   */
   markVoiceConnection(user: VoiceUser, connected: boolean) {
     const memberIndex = this.#activeVoiceMembers.findIndex(
       (m) => m.id === user.id,
@@ -596,7 +628,7 @@ export default abstract class Server implements IAction {
       });
     }
   }
-
+  
   get isVoiceActive() {
     return this.#activeVoiceMembers.length > 0;
   }

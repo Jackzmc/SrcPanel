@@ -125,7 +125,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       } catch (err: any) {
         return client.sendError("INVALID_PAYLOAD", "Parse error: " + err.toString())
       }
-      server.processWSRequest(client, json)
+      server.ws.onRequest(client, json)
     })
 
     await server.update(true)
