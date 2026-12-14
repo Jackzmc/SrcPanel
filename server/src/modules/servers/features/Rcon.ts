@@ -1,8 +1,9 @@
 import { Rcon, RconOptions } from "rcon-client";
 import Feature from "./Feature.js";
 import Server from "../Server.js";
-import { ActionResponse, getFallbackCommandForBuiltin, IAction } from "../IAction.js";
+import { ActionResponse, getFallbackCommandForbuiltin, IAction } from "../IAction.js";
 import { CommandResultType } from "@srcpanel/common/Live";
+import type { GAME_TYPE } from "@srcpanel/common/Server";
 
 export default class RconFeature extends Feature implements IAction {
     #client: Rcon
@@ -67,7 +68,7 @@ export default class RconFeature extends Feature implements IAction {
     async performAction(command: string, namespace = "default"): Promise<ActionResponse> {
       let cmd: string|null
       if(namespace === "builtin") {
-        cmd = getFallbackCommandForBuiltin(command)
+        cmd = getFallbackCommandForbuiltin(this._server.game as GAME_TYPE, command)
         if(!cmd) throw new Error(`Unable to run builtin:${command} via rcon`)
       }
       else if(namespace !== "default") {

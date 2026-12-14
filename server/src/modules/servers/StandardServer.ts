@@ -8,14 +8,15 @@ import User from "../users/User.js";
 
 const sleep = (time: number) => new Promise(res => setTimeout(res, time));
 
+/**
+ * Standalone server, that is managed externally
+ */
 export default class StandardServer extends Server implements IAction {
     #startTime: number | null
     #cvars: Record<string, string>
 
     constructor(group: ServerGroup<Server>, server: ListGroupConfig_Server) {
         super(group, server, new GameDig({
-            // listenUdpPort: 27005 
-            // TODO: enable in docker
         }))
 
         if(server.logsPath) {
@@ -56,9 +57,5 @@ export default class StandardServer extends Server implements IAction {
         } else {
             throw new Error("Not connected to plugin socket or RCON")
         }
-    }
-
-    public override async update(bypassCache = false) {
-        await super.update(bypassCache)
     }
 }

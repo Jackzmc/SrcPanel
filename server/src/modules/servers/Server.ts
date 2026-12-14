@@ -499,18 +499,15 @@ export default abstract class Server implements IAction {
 
   /**
    * Gets the latest status from gamedig (query protocol)
-   * @param bypassCache 
-   * @param type 
-   * @param host 
-   * @param port 
+   * @param forceUpdate if true, always fetch, otherwise only fetches within MIN_REFRESH_TIME
    * @returns 
    */
   protected async getGamedigStatus(
-    bypassCache: boolean,
+    forceUpdate: boolean,
   ) {
     const now = Date.now();
     if (
-      !bypassCache &&
+      !forceUpdate &&
       this._lastRefresh &&
       now - this._lastRefresh < MIN_REFRESH_TIME
     )

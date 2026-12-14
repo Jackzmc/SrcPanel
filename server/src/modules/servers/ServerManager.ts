@@ -148,7 +148,7 @@ export default class ServerManager {
       const {payload} = await JWT.verify<PluginTokenPayload>(record.token, process.env.STATE_SECRET!)
       const server = this.getServerForPlugin(payload, record.port)
       if(server) {
-        client._setServer(server,)
+        client.setServer(server,)
         server.plugin?._setSocket(client)
         server.setGameInfo(record.appid, record.gameVersion)
         liveLog.info({ host: client.Host, server: server.id, appid: `${record.appid}/${record.gameVersion}`}, 'authenticated')
@@ -216,7 +216,7 @@ export default class ServerManager {
     client.on('close', () => {
       const server = ps.Server
       server?.plugin?._setSocket(null)
-      ps._setServer(null)
+      ps.setServer(null)
       this.#socketClients.delete(clientHost)
       liveLog.info({ clientHost}, 'client disconnected')
     })

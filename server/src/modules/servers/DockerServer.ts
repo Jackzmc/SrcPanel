@@ -3,10 +3,11 @@ import { CommandResultType } from "@srcpanel/common/Live";
 import DynamicServerInstance from "./docker/DynamicServerInstance.js";
 import DockerLogs from "./features/logs/DockerLogs.js";
 import ServerGroup from "./groups/ServerGroup.js";
-import { ActionResponse, getFallbackCommandForBuiltin, IAction } from "./IAction.js";
+import { ActionResponse, getFallbackCommandForbuiltin, IAction } from "./IAction.js";
 import Server, { CreateServerOptions } from "./Server.js";
 import DynamicServerManager from "./docker/DynamicServerManager.js";
 import User from "../users/User.js";
+import type { GAME_TYPE } from "@srcpanel/common/Server";
 
 const PERFORM_ACTION_TIMEOUT = 20_000
 
@@ -88,7 +89,7 @@ export default class DockerServer extends Server implements IAction {
     if (namespace === "builtin") {
       // Try to run built in directly, and fallback to alternative command sent to server instead
       if (!await this.#performBuiltin(command)) {
-        const cmd = getFallbackCommandForBuiltin(command)
+        const cmd = getFallbackCommandForbuiltin(this.game as GAME_TYPE, command)
         if (!cmd) throw new Error(`Unable to run builtin:${command} via docker (no available command)`)
         command = cmd
       }

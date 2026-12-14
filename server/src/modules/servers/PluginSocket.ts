@@ -50,6 +50,7 @@ export default class PluginSocket {
    * @param reader The buffer to read from
    * @returns 
    */
+  // TODO: We need test cases before we use this!
   static ParseRecord2(reader: BufferReader) {
     const type: LiveRecordType = reader.readByte()
     const record: Partial<LiveRecord> = {}
@@ -208,7 +209,7 @@ export default class PluginSocket {
     return this.#totalRecordsSent
   }
   
-  _setServer(server: Server | null) {
+  setServer(server: Server | null) {
     this.#server = server
   }
 
@@ -258,6 +259,7 @@ export default class PluginSocket {
       }, 1000)
     }
   }
+
   /** Sends a OK packet, with a view count */
   send(type: LiveRecordResponse.OK, viewCount: number): Promise<void>;
   /** Sends a ERROR packet, with optional message */
