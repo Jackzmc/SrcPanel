@@ -88,15 +88,15 @@ export class FluxerBot {
     if (newStateServer && (!oldStateServer || oldStateServer.id != newStateServer.id)) {
       // User connected or switched channels
       // Mark new as connected, old as disconnected
-      newStateServer.markVoiceConnection(member, true)
+      newStateServer.voice.markVoiceConnection(member, true)
       // log.debug(`informing ${newStateServer.name} client connected`)
       if (oldStateServer) {
-        oldStateServer.markVoiceConnection(member, false)
+        oldStateServer.voice.markVoiceConnection(member, false)
         // log.debug(`informing ${oldStateServer.name} client disconnected`)
       }
     } else if (!newStateServer && oldStateServer) {
       // User disconnected (from voice)
-      oldStateServer.markVoiceConnection(member, false)
+      oldStateServer.voice.markVoiceConnection(member, false)
       // log.debug(`informing ${oldStateServer.name} client disconnected`)
     }
   }

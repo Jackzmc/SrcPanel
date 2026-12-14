@@ -29,6 +29,7 @@ import {
 } from "../../modules/metrics/prometheus.js";
 import User from "../users/User.js";
 import { WebsocketManager } from "./websocket/WebsocketManager.js";
+import { VoiceManager } from "./voice/VoiceManager.js";
 
 const MIN_REFRESH_TIME = 10_000;
 const METRIC_INTERVAL_TIME = 1000 * 30; // 30s
@@ -125,8 +126,6 @@ export default abstract class Server implements IAction {
 
   #gamedig: GameDig;
 
-  #activeVoiceMembers: VoiceUser[];
-
   #metricsTimer: ReturnType<typeof setInterval>;
   /** ms timestamp for when ips updated */
   #ipLastResolvedTime: number = 0;
@@ -135,6 +134,7 @@ export default abstract class Server implements IAction {
   #internalIp?: string; // the resolved IP to use if set for internal requests (status) instead of internal
 
   #ws: WebsocketManager;
+  #voice: VoiceManager
 
   constructor(
     group: ServerGroup,
@@ -142,7 +142,6 @@ export default abstract class Server implements IAction {
     gamedig: GameDig,
   ) {
     this._log = Logger.child({ name: `Server/${server.id}` });
-    this.#activeVoiceMembers = [];
     this.#gamedig = gamedig;
     this._group = group;
     this._options = {
@@ -189,6 +188,7 @@ export default abstract class Server implements IAction {
       METRIC_INTERVAL_TIME,
     );
     this.#ws = new WebsocketManager(this)
+    this.#voice = new VoiceManager(this)
     this._log.debug("created");
   }
 
@@ -251,6 +251,10 @@ export default abstract class Server implements IAction {
 
   get ws(): WebsocketManager {
     return this.#ws
+  }
+
+  get voice(): VoiceManager {
+    return this.#voice
   }
 
   /** If an internal ip is set, returns that, otherwise public IP */
@@ -583,57 +587,5 @@ export default abstract class Server implements IAction {
     }
     if (data)
       METRIC_SERVERS_STATUS_PLAYERS.set(promLabels, data.players.length);
-  }
-
-  /**
-   * Update the state of a connected user
-   * @param user 
-   * @param connected is user connected
-   */
-  markVoiceConnection(user: VoiceUser, connected: boolean) {
-    const memberIndex = this.#activeVoiceMembers.findIndex(
-      (m) => m.id === user.id,
-    );
-    if (connected) {
-      // Connected
-      if (memberIndex == -1) {
-        this.#activeVoiceMembers.push(user);
-        this.plugin?.Socket?.send(
-          LiveRecordResponse.VoiceState,
-          user.id,
-          user.name,
-          true,
-        );
-        this.#ws.broadcast({
-          type: "voice_state",
-          userId: user.id,
-          userName: user.name,
-          connected: true,
-        });
-      }
-    } else if (!connected && memberIndex > -1) {
-      // Disconnected
-      this.#activeVoiceMembers.splice(memberIndex, 1);
-      this.plugin?.Socket?.send(
-        LiveRecordResponse.VoiceState,
-        user.id,
-        user.name,
-        false,
-      );
-      this.#ws.broadcast({
-        type: "voice_state",
-        userId: user.id,
-        userName: user.name,
-        connected: false,
-      });
-    }
-  }
-  
-  get isVoiceActive() {
-    return this.#activeVoiceMembers.length > 0;
-  }
-
-  get voiceMembers(): VoiceUser[] {
-    return this.#activeVoiceMembers;
   }
 }

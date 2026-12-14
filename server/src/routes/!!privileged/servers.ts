@@ -39,7 +39,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       uptime: server.uptime,
       startTime: server.startTime,
       live: server.plugin?.liveStatus,
-      voiceMembers: server.voiceMembers,
+      voiceMembers: server.voice.members,
       configs
     }
   })
