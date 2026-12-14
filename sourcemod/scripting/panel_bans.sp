@@ -4,7 +4,7 @@
 #define DB_NAME "srcpanel"
 /// How long in ms until we kick user for auth timeout to prevent spoofed banned players. 
 /// May be unnecessary as server will eventually kick the user on their own with "No steam logon" but can take long time
-#define AUTH_TIMEOUT 24.0  
+#define AUTH_TIMEOUT 22.0  
 #define LOG_FILE "addons/sourcemod/logs/globalbans.log"
 
 #define BANFLAG_NONE 0
@@ -65,17 +65,13 @@ public void OnPluginStart() {
 */
 
 int joinTime[MAXPLAYERS+1];
-char currentMap[4];
 public void OnClientConnected(int client) {
     if(!IsFakeClient(client)) {
         joinTime[client] = GetTime();
         // We do not validate the steamid so we can check their ban status as soon as possible
         // If they did spoof their steamid, steam will eventually kick them / fail to validate
         RequestClientCheck(client, false);
-        // Little hacky but only do early auth timeout kick on official
-        // on custom servers, it takes longer to load, so it triggers way more often
-        if(currentMap[0] == 'c')
-            authTimeoutTimer[client] = CreateTimer(AUTH_TIMEOUT, Timer_AuthTimeout, GetClientUserId(client));
+        authTimeoutTimer[client] = CreateTimer(AUTH_TIMEOUT, Timer_AuthTimeout, GetClientUserId(client));
     }
 }
 
@@ -87,10 +83,6 @@ public void OnClientAuthorized(int client, const char[] auth) {
         // Therefore, the original steamid tested (the unvalidated one) in OnClientConnected is verified now
         CancelAuthTimeout(client);
     }
-}
-
-public void OnMapStart() {
-    GetCurrentMap(currentMap, sizeof(currentMap));
 }
 
 /// Checks for any client bans
