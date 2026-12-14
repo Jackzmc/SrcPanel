@@ -1,6 +1,6 @@
 import { Container, ContainerInspectInfo } from "dockerode"
 import { DOCKER_NAME_PREFIX, DockerTemplateConfig } from "./DynamicServerManager.js"
-import DockerServer from "../DockerServer.js"
+import DockerServer from "./DockerServer.js"
 
 export default class DynamicServerInstance {
     #template: DockerTemplateConfig

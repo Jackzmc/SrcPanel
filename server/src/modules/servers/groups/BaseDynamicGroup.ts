@@ -1,7 +1,7 @@
 import { ServerAction } from "@srcpanel/common/Server"
 import DynamicServerInstance from "../docker/DynamicServerInstance.js"
 import DynamicServerManager, { DockerTemplateContainer } from "../docker/DynamicServerManager.js"
-import DockerServer from "../DockerServer.js"
+import DockerServer from "../docker/DockerServer.js"
 import { DockerGroupConfig } from "./index.js"
 import ServerGroup from "./ServerGroup.js"
 import Logger from '#/util/logger.js'

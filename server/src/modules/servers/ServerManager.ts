@@ -7,7 +7,7 @@ import { BulkActionResult, ServerAction, ServerType } from '@srcpanel/common/Ser
 import net from 'net'
 import { LiveRecordType, LiveRecordResponse,PluginTokenPayload } from '@srcpanel/common/Live';
 import BufferReader from '../BufferReader.js';
-import PluginSocket from './PluginSocket.js';
+import PluginSocket from './modules/plugin/PluginSocket.js';
 import JWT from '../../util/jwt-promise.js';
 import { WriteStream, createWriteStream } from 'fs';
 import { GameDig, QueryOptions } from 'gamedig';

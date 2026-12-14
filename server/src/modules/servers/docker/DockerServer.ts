@@ -1,12 +1,12 @@
 import { GameDig } from "gamedig";
 import { CommandResultType } from "@srcpanel/common/Live";
-import DynamicServerInstance from "./docker/DynamicServerInstance.js";
-import DockerLogs from "./features/logs/DockerLogs.js";
-import ServerGroup from "./groups/ServerGroup.js";
-import { ActionResponse, getFallbackCommandForbuiltin, IAction } from "./IAction.js";
-import Server, { CreateServerOptions } from "./Server.js";
-import DynamicServerManager from "./docker/DynamicServerManager.js";
-import User from "../users/User.js";
+import DynamicServerInstance from "./DynamicServerInstance.js";
+import DockerLogs from "../features/logs/DockerLogs.js";
+import ServerGroup from "../groups/ServerGroup.js";
+import { ActionResponse, getFallbackCommandForbuiltin, IAction } from "../modules/IAction.js";
+import Server, { CreateServerOptions } from "../Server.js";
+import DynamicServerManager from "./DynamicServerManager.js";
+import User from "../../users/User.js";
 import type { GAME_TYPE } from "@srcpanel/common/Server";
 
 const PERFORM_ACTION_TIMEOUT = 20_000

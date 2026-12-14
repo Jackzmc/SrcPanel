@@ -13,23 +13,20 @@ import MetricsFeature from "./features/Metrics.js";
 import PluginFeature from "./features/Plugin.js";
 import RconFeature from "./features/Rcon.js";
 import ServerGroup from "./groups/ServerGroup.js";
-import { ActionResponse, IAction } from "./IAction.js";
+import { ActionResponse, IAction } from "./modules/IAction.js";
 import { GameDig } from "gamedig";
-import SocketClientUser from "./websocket/WebsocketClient.js";
 import {
-  ClientOutPayload,
   Server_Status,
 } from "@srcpanel/common/ServerWebsocket";
-import { LiveRecordResponse } from "@srcpanel/common/Live";
-import { resolveIPv4, tryResolveIPv4 } from "../../util/index.js";
+import { resolveIPv4 } from "../../util/index.js";
 import Logger, { PinoLogger } from "#/util/logger.js";
 import {
   METRIC_SERVERS_STATUS_PLAYERS,
   METRIC_SERVERS_STATUS_STATE,
 } from "../../modules/metrics/prometheus.js";
 import User from "../users/User.js";
-import { WebsocketManager } from "./websocket/WebsocketManager.js";
-import { VoiceManager } from "./voice/VoiceManager.js";
+import { WebsocketManager } from "./modules/websocket/WebsocketManager.js";
+import { VoiceManager } from "./modules/voice/VoiceManager.js";
 
 const MIN_REFRESH_TIME = 10_000;
 const METRIC_INTERVAL_TIME = 1000 * 30; // 30s

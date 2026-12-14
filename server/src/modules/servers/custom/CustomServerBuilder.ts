@@ -3,10 +3,10 @@ import { cp, mkdir, readdir, readFile, rmdir, writeFile } from "fs/promises"
 import { nanoid } from "nanoid"
 import path from 'path'
 import type { SMPluginMeta } from '@srcpanel/common/CustomServer';
-import User from "../../modules/users/User.js";
-import { CustomServerGroup } from "./groups/CustomServerGroup.js";
-import DockerServer from "./DockerServer.js";
-import SteamAPI from "../../util/steam.js";
+import User from "../../users/User.js";
+import { CustomServerGroup } from "../groups/CustomServerGroup.js";
+import DockerServer from "../docker/DockerServer.js";
+import SteamAPI from "../../../util/steam.js";
 import type { WorkshopItem } from "@srcpanel/common/Share";
 import Logger from '#/util/logger.js'
 const log = Logger.child({ name: "CustomServerBuilder" })

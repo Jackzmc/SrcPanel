@@ -1,7 +1,7 @@
 import { Rcon, RconOptions } from "rcon-client";
 import Feature from "./Feature.js";
 import Server from "../Server.js";
-import { ActionResponse, getFallbackCommandForbuiltin, IAction } from "../IAction.js";
+import { ActionResponse, getFallbackCommandForbuiltin, IAction } from "../modules/IAction.js";
 import { CommandResultType } from "@srcpanel/common/Live";
 import type { GAME_TYPE } from "@srcpanel/common/Server";
 

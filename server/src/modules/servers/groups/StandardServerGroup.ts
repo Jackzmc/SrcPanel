@@ -1,4 +1,4 @@
-import StandardServer from "../StandardServer.js"
+import StandardServer from "../standard/StandardServer.js"
 import ServerGroup from "./ServerGroup.js"
 import { ListGroupConfig, ListGroupConfig_Server } from './index.js';
 import type { ServerAction } from "@srcpanel/common/Server";

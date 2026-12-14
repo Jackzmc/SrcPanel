@@ -6,8 +6,8 @@ import type {
 } from "@srcpanel/common/ServerWebsocket";
 import type SocketClientUser from "./WebsocketClient.js";
 import Logger, { PinoLogger } from "#/util/logger.js";
-import type Server from "../Server.js";
-import { METRIC_SERVERS_LIVE_VIEWERS } from "../../metrics/prometheus.js";
+import type Server from "../../Server.js";
+import { METRIC_SERVERS_LIVE_VIEWERS } from "../../../metrics/prometheus.js";
 
 /**
  * Handles websocket (stream server changes) operations

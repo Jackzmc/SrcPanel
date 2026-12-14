@@ -1,5 +1,5 @@
 import { FastifyInstance, FastifyPluginOptions } from "fastify";
-import CustomServerBuilder from "../../../modules/servers/CustomServerBuilder.js";
+import CustomServerBuilder from "../../../modules/servers/custom/CustomServerBuilder.js";
 import { CustomServerGroup } from "../../../modules/servers/groups/CustomServerGroup.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";

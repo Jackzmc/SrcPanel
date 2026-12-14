@@ -1,5 +1,5 @@
 import { CommandResultType } from "@srcpanel/common/Live";
-import User from "../users/User.js";
+import User from "../../users/User.js";
 import type { GAME_TYPE } from "@srcpanel/common/Server";
 
 export interface ActionResponse {

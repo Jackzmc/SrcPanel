@@ -1,7 +1,7 @@
 import { CreateGroupOptions } from "./ServerGroup.js"
 import DynamicServerManager from '../docker/DynamicServerManager.js';
 import { ServerAction } from "@srcpanel/common/Server";
-import DockerServer from "../DockerServer.js";
+import DockerServer from "../docker/DockerServer.js";
 import { DockerGroupConfig } from "./index.js";
 import BaseDynamicServerGroup from "./BaseDynamicGroup.js";
 import type { DockerTemplateContainer } from '../docker/DynamicServerManager.js';

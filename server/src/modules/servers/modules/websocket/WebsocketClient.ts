@@ -1,5 +1,5 @@
 import { WebSocket } from "@fastify/websocket";
-import User from "../../users/User.js";
+import User from "../../../users/User.js";
 import type { ServerOutPacket, ServerOutPayload } from '@srcpanel/common/ServerWebsocket';
 import { FastifyRequest } from "fastify";
 

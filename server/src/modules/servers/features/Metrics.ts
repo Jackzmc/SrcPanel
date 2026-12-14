@@ -3,7 +3,7 @@ import Server from "../Server.js";
 import { getGlobalWriter, NamespacedMetric } from "../../metrics/influx.js";
 import { ComputeStats, NetworkStats, ServerStatusData, ServerStatusSource } from "@srcpanel/common/Server";
 import { AnnotationX, AnnotationY, FinaleStage, GAME_DIFFICULTY_STRINGS, GameState, InfectedClass, LiveDataCache, PlayerGameAction, PlayerMove, PlayerState } from "@srcpanel/common/Live";
-import DockerServer from "../DockerServer.js";
+import DockerServer from "../docker/DockerServer.js";
 import { ContainerStats } from "dockerode";
 import { Server_Metric, Server_MetricFull } from "@srcpanel/common/ServerWebsocket";
 import { METRIC_SERVERS_UPTIME } from "../../../modules/metrics/prometheus.js";

@@ -2,7 +2,7 @@ import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import type { APIListServersV2, APIListServersV2_Groups, APIListServerGroup, APIListServersCompactV2_Server, APIListServersCompactV2, APIListServersV1_Server, APIListServersV1_Compact } from '@srcpanel/common/Server';
 import { SERVER_TYPE_MAP } from '@srcpanel/common/Server';
 import Server from '../../modules/servers/Server.js';
-import SocketClientUser from '../../modules/servers/websocket/WebsocketClient.js';
+import SocketClientUser from '../../modules/servers/modules/websocket/WebsocketClient.js';
 import type { APIListServersV2_Server } from '@srcpanel/common/Server';
 import type { ClientOutPayload } from '@srcpanel/common/ServerWebsocket';
 

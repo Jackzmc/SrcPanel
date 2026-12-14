@@ -1,6 +1,6 @@
 import Logger, { PinoLogger } from "#/util/logger.js";
 import type { VoiceUser } from "@srcpanel/common/Server";
-import type Server from "../Server.js";
+import type Server from "../../Server.js";
 import { LiveRecordResponse } from "@srcpanel/common/Live";
 
 /**

@@ -4,7 +4,7 @@ import path from "path";
 import DynamicServerInstance from "./DynamicServerInstance.js";
 import ServerManager from "../ServerManager.js";
 import { DynamicServerGroup } from "../groups/DynamicServerGroup.js";
-import { ServerEvent } from "../DockerServer.js";
+import { ServerEvent } from "./DockerServer.js";
 import yaml from "yaml";
 import Logger from '#/util/logger.js';
 

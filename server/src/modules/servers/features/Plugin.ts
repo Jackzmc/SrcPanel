@@ -1,7 +1,7 @@
 import { GameState, LiveDataCache, LiveRecord, LiveRecordGame, LiveRecordResponse, LiveRecordType, updateLiveCache } from "@srcpanel/common/Live";
-import { ActionResponse, IAction } from "../IAction.js";
+import { ActionResponse, IAction } from "../modules/IAction.js";
 import Server from "../Server.js";
-import PluginSocket from "../PluginSocket.js";
+import PluginSocket from "../modules/plugin/PluginSocket.js";
 import Feature from "./Feature.js";
 import { ServerStatusData } from "@srcpanel/common/Server";
 import jwtPromise from "../../../util/jwt-promise.js";
