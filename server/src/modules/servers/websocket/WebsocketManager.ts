@@ -34,10 +34,10 @@ export class WebsocketManager {
       this.broadcast({
         type: "status",
         status: this.#server.status,
-        online: this.#server.Online
+        online: this.#server.online
       } as Server_Status)
-      this.#server.Metrics.broadcastWSFullMetrics()
-      this.#server.Metrics.recordViewerCount(this.#clients.length)
+      this.#server.metrics.broadcastWSFullMetrics()
+      this.#server.metrics.recordViewerCount(this.#clients.length)
       METRIC_SERVERS_LIVE_VIEWERS.inc({ server_id: this.#server.id })
 
       // Unsubscribe
@@ -48,7 +48,7 @@ export class WebsocketManager {
           this.#clients.splice(indexOf, 1)
           METRIC_SERVERS_LIVE_VIEWERS.dec({ server_id: this.#server.id })
         }
-        this.#server.Metrics.recordViewerCount(this.#clients.length)
+        this.#server.metrics.recordViewerCount(this.#clients.length)
       }
     }
 

@@ -24,7 +24,7 @@ export default class StandardServer extends Server implements IAction {
     }
 
     get canPerformCommands() {
-        return this.Plugin?.available == true || this.Rcon?.available == true
+        return this.plugin?.available == true || this.rcon?.available == true
     }
 
     get startTime(): number | null {
@@ -52,7 +52,7 @@ export default class StandardServer extends Server implements IAction {
         // The stop happens a frame after, wait a second
         await sleep(1000) 
         // Wait until socket re-established
-        while(!this.Plugin.authenticated && timeoutSeconds > 0) {
+        while(!this.plugin.authenticated && timeoutSeconds > 0) {
             timeoutSeconds -= 1000
             await sleep(1000)
         }
@@ -60,11 +60,11 @@ export default class StandardServer extends Server implements IAction {
     }
 
     async performAction(command: string, namespace: string, runAsUser?: User): Promise<ActionResponse> {
-        if(this.Plugin?.available) {
-            return await this.Plugin.performAction(command, namespace)
-        } else if(this.Rcon?.available) {
-            await this.Rcon.reconnect()
-            return await this.Rcon.performAction(command, namespace)
+        if(this.plugin?.available) {
+            return await this.plugin.performAction(command, namespace)
+        } else if(this.rcon?.available) {
+            await this.rcon.reconnect()
+            return await this.rcon.performAction(command, namespace)
         } else {
             throw new Error("Not connected to plugin socket or RCON")
         }

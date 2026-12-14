@@ -43,7 +43,7 @@ export default class ServerGroup<T extends Server = Server> {
 
     async onShutdown() {
         for(const server of Object.values(this.servers)) {
-            server?.Plugin?.pushRecord(null)
+            server?.plugin?.pushRecord(null)
         }
     }
 

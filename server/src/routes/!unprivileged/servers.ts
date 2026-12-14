@@ -33,7 +33,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
           status: server.status,
           sortOrder: server.sortOrder,
           actions: server.actions,
-          online: server.Online,
+          online: server.online,
         }
       }))
     }
@@ -53,7 +53,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         name: server.name,
         groupId: server.group.Id,
         status: server.status,
-        online: server.Online,
+        online: server.online,
         tags: server.tags,
         actions: server.actions,
         host: server.host,
@@ -72,7 +72,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         id: server.id,
         groupId: server.group.Id,
         status: server.status,
-        online: server.Online,
+        online: server.online,
       } as APIListServersCompactV2_Server
     })
     reply.send({

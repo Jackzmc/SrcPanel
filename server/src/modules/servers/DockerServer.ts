@@ -126,7 +126,7 @@ export default class DockerServer extends Server implements IAction {
 
   public override async update(bypassCache = false) {
     // Don't need to do a refresh if we have plugin data
-    if (!this.Plugin || !this.Plugin.authenticated)
+    if (!this.plugin || !this.plugin.authenticated)
       await this.getStatus(bypassCache, this.game, this.ip, this.port)
 
     const state = await this.#instance.state()
@@ -137,7 +137,7 @@ export default class DockerServer extends Server implements IAction {
     if (event === ServerEvent.Started) {
       // Re-init console stream
       // this.Console?.init()
-      this.Metrics.addAnnotationX({
+      this.metrics.addAnnotationX({
         x: Date.now(),
         label: {
           text: "Server started"

@@ -256,7 +256,7 @@ export default class CustomServerBuilder {
         ])
         this.#variables = {
             ...this.#variables,
-            adminpanel_auth_token: await server.Plugin.generateToken("CUSTOM_BUILDER"),
+            adminpanel_auth_token: await server.plugin.generateToken("CUSTOM_BUILDER"),
             server_ip: server.ip,
             server_port: server.port
         }

@@ -68,7 +68,7 @@ export default class PluginFeature extends Feature implements IAction {
     }
 
     _setSocket(socket: PluginSocket | null) {
-        this._server.Metrics.addAnnotationX({
+        this._server.metrics.addAnnotationX({
             x: Date.now(),
             label: {
                 text: socket != null ? "Plugin connected" : "Plugin disconnected",
@@ -115,7 +115,7 @@ export default class PluginFeature extends Feature implements IAction {
         }
         if(!timestamp) timestamp = Date.now()
         console.log("recording annotation", record.state, record.campaignStartTime)
-        this._server.Metrics.addAnnotationX({
+        this._server.metrics.addAnnotationX({
             x: timestamp,
             label: {
                 text,

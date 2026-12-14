@@ -237,13 +237,13 @@ export default class PluginSocket {
       else console.error("PluginSocket: got command response but no callback is ready")
     } else {
       // Inform the admin panel server of record 
-      this.#server?.Plugin?.pushRecord(record)
+      this.#server?.plugin?.pushRecord(record)
 
       const shouldRefresh = this.#lastRefreshTime == undefined || Date.now() - this.#lastRefreshTime > MIN_REFRESH_TIME_MS
 
       // We use a timeout, as many records can come at once, including a game record. So we wait for a gap of a second
-      if(record.type === LiveRecordType.Survivor && !this.#server?.Plugin?.liveStatus?.clients[record.userid.toString()]) {
-        if(!this.#server?.Plugin?.liveStatus?.game && shouldRefresh) {
+      if(record.type === LiveRecordType.Survivor && !this.#server?.plugin?.liveStatus?.clients[record.userid.toString()]) {
+        if(!this.#server?.plugin?.liveStatus?.game && shouldRefresh) {
           this.send(LiveRecordResponse.Refresh, record.userid)
         }
       }
@@ -251,7 +251,7 @@ export default class PluginSocket {
       clearTimeout(this.#refreshCheckTimeout)
       this.#refreshCheckTimeout = setTimeout(() => {
         // If we have live status, but no game record, send a refresh if we haven't already
-        if(this.#server?.Plugin?.liveStatus && shouldRefresh) {
+        if(this.#server?.plugin?.liveStatus && shouldRefresh) {
           console.info("[PluginSocket] No game packet, sending a Refresh response")
           this.send(LiveRecordResponse.Refresh)
         }

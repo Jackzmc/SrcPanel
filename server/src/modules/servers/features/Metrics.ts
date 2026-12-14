@@ -173,9 +173,9 @@ export default class MetricsFeature extends Feature {
       let playerCount: number|undefined = data?.players.length
 
       // We only log live status stuff when it's updated
-      if(source == "live" && this._server.Plugin.HasData) {
-        const live = this._server.Plugin.liveStatus!
-        const difficulty = this._server.Plugin?.liveStatus?.game?.difficulty
+      if(source == "live" && this._server.plugin.HasData) {
+        const live = this._server.plugin.liveStatus!
+        const difficulty = this._server.plugin?.liveStatus?.game?.difficulty
         const labels = {
           map: this._server.status.data?.map, 
           gamemode: this._server.status.data?.gamemode,
@@ -289,7 +289,7 @@ export default class MetricsFeature extends Feature {
     }
 
     #cleanupOldAnnotations() {
-      const earliestX = this._server.Metrics.EarliestXTime
+      const earliestX = this._server.metrics.EarliestXTime
       this.#annotationsX = this.#annotationsX.filter(a => {
           return a.x >= earliestX
       })

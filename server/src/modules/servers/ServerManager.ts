@@ -149,7 +149,7 @@ export default class ServerManager {
       const server = this.getServerForPlugin(payload, record.port)
       if(server) {
         client._setServer(server,)
-        server.Plugin?._setSocket(client)
+        server.plugin?._setSocket(client)
         server._setGameInfo(record.appid, record.gameVersion)
         liveLog.info({ host: client.Host, server: server.id, appid: `${record.appid}/${record.gameVersion}`}, 'authenticated')
         METRIC_SERVERS_LIVE_AUTH_COUNT.inc({ appid: record.appid, game_version: record.gameVersion })
@@ -215,7 +215,7 @@ export default class ServerManager {
 
     client.on('close', () => {
       const server = ps.Server
-      server?.Plugin?._setSocket(null)
+      server?.plugin?._setSocket(null)
       ps._setServer(null)
       this.#socketClients.delete(clientHost)
       liveLog.info({ clientHost}, 'client disconnected')
@@ -244,8 +244,8 @@ export default class ServerManager {
     setInterval(() => {
       for(const server of Object.values(this.getAll())) {
         // This triggers an OK packet
-        if(server.Plugin?.authenticated)
-          server.Plugin.Socket?.send(LiveRecordResponse.OK, server.ws.viewers)
+        if(server.plugin?.authenticated)
+          server.plugin.Socket?.send(LiveRecordResponse.OK, server.ws.viewers)
       }
     }, LIVE_SOCKET_KEEPALIVE_INTERVAL)
   }

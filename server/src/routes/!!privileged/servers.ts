@@ -32,13 +32,13 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     if (!server) throw reply.api.errors.notFound("SERVER")
     const [code, granted] = req.user!.requirePermission("servers.view", { resourceId: server.id })
     if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to view this server")
-    const configs = req.user!.hasPermission("servers.configs.read", server.id) && server.Configs?.available ? await server.Configs.getConfigFiles() : null
+    const configs = req.user!.hasPermission("servers.configs.read", server.id) && server.configs?.available ? await server.configs.getConfigFiles() : null
 
     return {
       server: server.info,
       uptime: server.uptime,
       startTime: server.startTime,
-      live: server.Plugin?.liveStatus,
+      live: server.plugin?.liveStatus,
       voiceMembers: server.voiceMembers,
       configs
     }
@@ -48,14 +48,14 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     const server = fastify.servers.getServer(req.params.id)
     if (!server) throw reply.api.errors.notFound("SERVER")
     else if (!req.query.path) throw reply.api.errors.badRequest("MISSING_CFG_PATH", "Provide the path of the config with the ?path parameter") 
-    else if (!server.Configs?.available) throw reply.api.errors.error(501,"NO_CFG_SETUP","Server has no config path configured")
+    else if (!server.configs?.available) throw reply.api.errors.error(501,"NO_CFG_SETUP","Server has no config path configured")
 
     const [code, granted] = req.user!.requirePermission(`servers.configs.${req.query.raw ? 'read_raw' : 'read'}`, { resourceId: server.id })
     if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to view server configs")
 
-    const path = join(server.Configs.configDir, req.query.path)
+    const path = join(server.configs.configDir, req.query.path)
     // Make sure supplied path has no path traversal
-    if (path.startsWith(server.Configs.configDir)) {
+    if (path.startsWith(server.configs.configDir)) {
       try {
         if (req.query.raw) return await readFile(path, 'utf-8')
         const lines = (await readFile(path, 'utf-8')).split("\n")
@@ -151,7 +151,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     const [code, granted] = req.user!.requirePermission("servers.generate_jwt", { resourceId: server.id })
     if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to generate a JWT for this server")
 
-    const token = await server.Plugin.generateToken(req.user!.steamid2)
+    const token = await server.plugin.generateToken(req.user!.steamid2)
     await req.user!.log(null, `%client% generated auth token for %server%`, {
       code,
       metadata: {
@@ -299,13 +299,13 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     const [code, granted] = req.user!.requirePermission("servers.view_console", { resourceId: server.id })
     if (!granted) throw reply.api.errors.noPermission(code, "You do not view this resource")
 
-    if (!server.Console) {
+    if (!server.console) {
       throw reply.api.errors.generic(501, {
         error: "NO_LOG_SUPPORT",
         message: "Server does not support logs"
       })
     }
 
-    return server.Console?.logs.join("\n")
+    return server.console?.logs.join("\n")
   })
 }

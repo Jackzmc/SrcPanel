@@ -131,8 +131,8 @@ export default abstract class Server implements IAction {
   /** ms timestamp for when ips updated */
   #ipLastResolvedTime: number = 0;
 
-  protected publicIp: string | null = null; // the resolved IP to show end users
-  protected internalIp?: string; // the resolved IP to use if set for internal requests (status) instead of internal
+  #publicIp: string | null = null; // the resolved IP to show end users
+  #internalIp?: string; // the resolved IP to use if set for internal requests (status) instead of internal
 
   #ws: WebsocketManager;
 
@@ -177,7 +177,7 @@ export default abstract class Server implements IAction {
     }
     if (server.rcon) {
       this._rcon = new RconFeature(this, {
-        host: server.rcon.ip || this.InternalIp,
+        host: server.rcon.ip || this.internalIp,
         password: server.rcon.password,
         port: server.rcon.port,
       });
@@ -195,11 +195,11 @@ export default abstract class Server implements IAction {
   async Init(): Promise<void> {
     // Resolve hostnames to IPa ddresses
     try {
-      this.publicIp =
+      this.#publicIp =
         (await tryResolveIPv4(this._options.public.host)) ??
         this._options.public.host;
       if (this._options.internal?.host)
-        this.internalIp =
+        this.#internalIp =
           (await tryResolveIPv4(this._options.internal?.host)) ?? undefined;
     } catch (err) {
       this._log.warn(
@@ -213,11 +213,11 @@ export default abstract class Server implements IAction {
     }
 
     await Promise.allSettled([
-      this.Console?.init(),
-      this.Rcon?.init(),
-      this.Configs?.init(),
-      this.Plugin?.init(),
-      this.Metrics?.init(),
+      this.console?.init(),
+      this.rcon?.init(),
+      this.configs?.init(),
+      this.plugin?.init(),
+      this.metrics?.init(),
     ]);
     // this._log.trace({ activityId: this.activityLogId, info: this.info, features: this.features, actions: this._actions.map(a => a.name) }, "initialized")
   }
@@ -233,19 +233,19 @@ export default abstract class Server implements IAction {
     this._metrics.recordViewerCount(this.ws.viewers);
   }
 
-  get Console(): ConsoleFeature | null {
+  get console(): ConsoleFeature | null {
     return this._logs;
   }
-  get Rcon(): RconFeature | null {
+  get rcon(): RconFeature | null {
     return this._rcon;
   }
-  get Configs(): ConfigsFeature | null {
+  get configs(): ConfigsFeature | null {
     return this._configs;
   }
-  get Plugin(): PluginFeature {
+  get plugin(): PluginFeature {
     return this._plugin;
   }
-  get Metrics(): MetricsFeature {
+  get metrics(): MetricsFeature {
     return this._metrics;
   }
 
@@ -254,14 +254,14 @@ export default abstract class Server implements IAction {
   }
 
   /** If an internal ip is set, returns that, otherwise public IP */
-  get InternalIp(): string {
-    return this.internalIp ?? this.publicIp!;
+  get internalIp(): string {
+    return this.#internalIp ?? this.#publicIp!;
   }
-  get InternalPort(): number {
+  get internalPort(): number {
     return this._options.internal?.port ?? this._options.public.port;
   }
-  get PublicIp() {
-    return this.publicIp;
+  get publicIp() {
+    return this.#publicIp;
   }
 
   get id(): string {
@@ -274,7 +274,7 @@ export default abstract class Server implements IAction {
     return this._options.public.host;
   }
   get ip(): string {
-    return this.publicIp!;
+    return this.#publicIp!;
   }
   get port(): number {
     return this._options.public.port;
@@ -336,7 +336,7 @@ export default abstract class Server implements IAction {
     return Date.now() / 1000 - this.startTime;
   }
 
-  get Online() {
+  get online() {
     return this._online;
   }
 
@@ -384,11 +384,11 @@ export default abstract class Server implements IAction {
   /** Returns all features server supports currently */
   public get features(): ServerAvailableFeatures {
     return {
-      rcon: this.Rcon?.available ?? false,
-      logs: this.Console?.available ?? false,
-      configs: this.Configs?.available ?? false,
-      plugin: this.Plugin?.available ?? false,
-      metrics: this.Metrics?.available ?? false,
+      rcon: this.rcon?.available ?? false,
+      logs: this.console?.available ?? false,
+      configs: this.configs?.available ?? false,
+      plugin: this.plugin?.available ?? false,
+      metrics: this.metrics?.available ?? false,
       docker: false,
 
       performCommands: this.canPerformCommands,
@@ -413,12 +413,12 @@ export default abstract class Server implements IAction {
    */
   async update(bypassCache: boolean = false): Promise<void> {
     // Only get status via gamedig if there's no plugin/live connection
-    if (!this.Plugin || !this.Plugin.authenticated)
+    if (!this.plugin || !this.plugin.authenticated)
       await this.getStatus(
         bypassCache,
         this.game,
-        this.InternalIp,
-        this.InternalPort,
+        this.internalIp,
+        this.internalPort,
       );
 
     if (Date.now() - this.#ipLastResolvedTime >= DNS_LOOKUP_INTERVAL_MS)
@@ -431,9 +431,9 @@ export default abstract class Server implements IAction {
     try {
       const ip = await resolveIPv4(this._options.public.host);
       if (ip) {
-        if (ip != this.publicIp)
-          this._log.info({ ip: ip, oldIp: this.publicIp }, "updated public ip");
-        this.publicIp = ip;
+        if (ip != this.#publicIp)
+          this._log.info({ ip: ip, oldIp: this.#publicIp }, "updated public ip");
+        this.#publicIp = ip;
       }
     } catch (err) {
       this._log.warn(
@@ -446,12 +446,12 @@ export default abstract class Server implements IAction {
       try {
         const ip = await resolveIPv4(this._options.internal.host);
         if (ip) {
-          if (ip != this.internalIp)
+          if (ip != this.#internalIp)
             this._log.info(
-              { ip: ip, oldIp: this.internalIp },
+              { ip: ip, oldIp: this.#internalIp },
               "updated internal ip",
             );
-          this.internalIp = ip;
+          this.#internalIp = ip;
         }
       } catch (err) {
         this._log.warn(
@@ -469,7 +469,7 @@ export default abstract class Server implements IAction {
     switch (payload.type) {
       // this.Console?.sendHistory(client)
       case "req_logs":
-        this.Console?.sendHistory(client);
+        this.console?.sendHistory(client);
         break;
     }
   }
@@ -531,7 +531,7 @@ export default abstract class Server implements IAction {
     this.#ws.broadcast({
       type: "status",
       status: this._status,
-      online: this.Online,
+      online: this.online,
     } as Server_Status);
     if (data) {
       if (data.players.length === 0) {
@@ -542,8 +542,8 @@ export default abstract class Server implements IAction {
         this._status.lastEmptyTime = null;
       }
     }
-    if (this.Metrics.available && this.Metrics.hasInflux) {
-      this.Metrics.recordStatus(data, source);
+    if (this.metrics.available && this.metrics.hasInflux) {
+      this.metrics.recordStatus(data, source);
     }
 
     const promLabels = {
@@ -566,7 +566,7 @@ export default abstract class Server implements IAction {
       // Connected
       if (memberIndex == -1) {
         this.#activeVoiceMembers.push(user);
-        this.Plugin?.Socket?.send(
+        this.plugin?.Socket?.send(
           LiveRecordResponse.VoiceState,
           user.id,
           user.name,
@@ -582,7 +582,7 @@ export default abstract class Server implements IAction {
     } else if (!connected && memberIndex > -1) {
       // Disconnected
       this.#activeVoiceMembers.splice(memberIndex, 1);
-      this.Plugin?.Socket?.send(
+      this.plugin?.Socket?.send(
         LiveRecordResponse.VoiceState,
         user.id,
         user.name,
