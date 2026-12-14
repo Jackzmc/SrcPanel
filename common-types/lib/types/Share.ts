@@ -123,6 +123,7 @@ export interface SteamUserDetails {
   locstatecode: string;
 }
 
+/** A standalone workshop item */
 export interface WorkshopItem {
   result: number,
   publishedfileid: string,
@@ -163,6 +164,9 @@ export type DetailWorkshopItem = CollectionWorkshopItem | ItemWorkshopItem
 
 export type DetailsResponse = CollectionWorkshopItem | ItemWorkshopItem | { item: null | undefined, type: "none" }
 
+/** Represents type of either a standalone workshop item OR a child workshop item of a collection */
+export type AnyWorkshopItem = WorkshopItem | ChildWorkshopItem
+
 export interface DownloadProgress {
   downloaded: number,
   total: number,
@@ -186,6 +190,7 @@ export interface DownloadEventEntry<S extends DownloadEventType, T> {
   source: DownloadSource,
   data: T,
   itemId?: string
+  itemData?: WorkshopItem|ChildWorkshopItem
 }
 
 /** An event emitted from a download queue */

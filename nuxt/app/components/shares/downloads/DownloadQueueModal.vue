@@ -7,7 +7,8 @@
                     <div class="grid grid-flow-row gap-1 items-start">
                         <DownloadItem v-for="[id, data] in ws.items.value.entries()"
                             :key="id"
-                            :progress="data"
+                            :progress="data.progress"
+                            :item="data.item"
                             :id="id"
                         />
                     </div>

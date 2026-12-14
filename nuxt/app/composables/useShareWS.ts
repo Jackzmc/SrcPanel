@@ -1,13 +1,18 @@
 import type { ToastProps } from "@nuxt/ui";
-import type { AddonInfo, DownloadEvent, DownloadLogEntry, DownloadProgress, ScanEvent, WebsocketMessage, WebsocketRequest } from "@srcpanel/common/Share";
+import type { AddonInfo, AnyWorkshopItem, DownloadEvent, DownloadLogEntry, DownloadProgress, ScanEvent, WebsocketMessage, WebsocketRequest } from "@srcpanel/common/Share";
 
 const MAX_LOG_HISTORY = 20
 const MAX_RECONNECT_INTERVAL_MS = 1000 * 60
 const prefix = '[ShareEventStream]'
 
+export interface DownloadItemProgress {
+  progress: DownloadProgress,
+  item?: AnyWorkshopItem
+}
+
 export function useShareWS() {
   const logs = ref<DownloadLogEntry[]>([])
-  const items = ref<Map<string, DownloadProgress>>(new Map())
+  const items = ref<Map<string, DownloadItemProgress>>(new Map())
   const subscriptions = new Set<string>()
   let addons = shallowRef<AddonInfo[]>()
 
@@ -57,7 +62,7 @@ export function useShareWS() {
             }
           } else if(msg.event.type == "progress") {
             if(!msg.event.itemId) return
-            items.value.set(msg.event.itemId, msg.event.data)
+            items.value.set(msg.event.itemId, { progress: msg.event.data, item: msg.event.itemData })
           } else if(msg.event.type == "finish") {
             toast.add({
                 color: "success",

@@ -2,7 +2,7 @@ import { stat, unlink, symlink } from 'fs/promises';
 import { createWriteStream } from 'fs'
 import path from 'path'
 import SteamAPI from '../../util/steam.js';
-import { DownloadLogEntry, DownloadProgress, DownloadSource, ExtendedShareInfo, ShareItemState, WebsocketMessage, type AddonInfo, type ChildWorkshopItem, type DownloadSourceRecord, type ShareDestinations, type ShareInfo } from '@srcpanel/common/Share'
+import { DownloadLogEntry, DownloadProgress, DownloadSource, ExtendedShareInfo, ShareItemState, WebsocketMessage, type AddonInfo, type AnyWorkshopItem, type ChildWorkshopItem, type DownloadSourceRecord, type ShareDestinations, type ShareInfo, type WorkshopItem } from '@srcpanel/common/Share'
 import { getChapterIds, serializeWorkshopItem } from './ShareUtils.js';
 import Logger from '#/util/logger.js'
 import ShareScanner from './ShareScanner.js';
@@ -112,10 +112,9 @@ export default class Share {
    * @returns unsubscribe function - call to unsubscribe
    */
   subscribe(cb: (msg: WebsocketMessage) => void) {
-
     const bound = {
-      progress: (data: DownloadProgress, filename?: string) => cb({ 
-        type: "event", event: { type: "progress", source: SOURCE, data, itemId: filename } }),
+      progress: (data: DownloadProgress, filename?: string, itemData?: AnyWorkshopItem) => cb({ 
+        type: "event", event: { type: "progress", source: SOURCE, data, itemId: filename, itemData } }),
       log: (data: DownloadLogEntry, filename?: string) => cb({ type: "event", event: {
         type: "log", source: SOURCE, data, itemId: filename }}),
       finish: () => cb({ type: "event", event: { type: "finish", source: SOURCE, data: null }}),

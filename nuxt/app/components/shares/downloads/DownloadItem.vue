@@ -7,7 +7,12 @@
             class="h-2 pt-0 mt-0"
         />
         <div class="flex flex-row justify-between items-center gap-1 p-2">
-            <h5 class="text-lg font-bold">{{ id }}</h5>
+            <h5 class="text-lg font-bold">
+                <NuxtLink :href="`https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`">
+                    {{  item?.title ?? id  }}
+                </NuxtLink>
+            </h5>
+
             <p class="text-sm">{{(progress.downloaded/progress.total*100).toFixed(1)}}%</p>
         </div>
 
@@ -21,10 +26,11 @@
 
 </template>
 <script setup lang="ts">
-import { type DownloadProgress, DownloadState } from '@srcpanel/common/Share';
+import { type AnyWorkshopItem, type DownloadProgress, DownloadState } from '@srcpanel/common/Share';
 
 const props = defineProps<{
     progress: DownloadProgress,
+    item?: AnyWorkshopItem
     id: string
 }>()
 
@@ -44,7 +50,6 @@ const bodyClass = computed(() => {
         case DownloadState.Complete: return "bg-success-100"
         case DownloadState.Failed: return "bg-error"
     }
-    
 })
 
 const intermediate = computed(() => {

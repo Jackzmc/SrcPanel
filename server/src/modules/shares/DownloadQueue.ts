@@ -1,4 +1,4 @@
-import { ChildWorkshopItem, DownloadLogEntry, DownloadProgress, DownloadState, ShareItemState, WorkshopItem } from "@srcpanel/common/Share"
+import { ChildWorkshopItem, DownloadLogEntry, DownloadProgress, DownloadState, ShareItemState, WorkshopItem, type AnyWorkshopItem } from "@srcpanel/common/Share"
 import SteamAPI from "../../util/steam.js"
 import Share from "./Share.js"
 import { join } from "node:path"
@@ -15,7 +15,7 @@ const MAX_LOG_HISTORY = 20
 
 
 interface QueueEntry {
-    item: WorkshopItem|ChildWorkshopItem,
+    item: AnyWorkshopItem,
     destinations?: string[]
 }
 
@@ -65,7 +65,7 @@ export default class WorkshopDownloadQueue {
      * @param items list of items to install
      * @param destinations list of optional destinations to install to on completition
      */
-    downloadItems(items: (WorkshopItem|ChildWorkshopItem)[], destinations?: string[]) {
+    downloadItems(items: AnyWorkshopItem[], destinations?: string[]) {
         this.#log.trace({ size: items.length }, "adding to queue")
         for(const item of items) {
             const progress = {
@@ -136,7 +136,7 @@ export default class WorkshopDownloadQueue {
                 const progress = this.#items.get(entry.item.publishedfileid)
                 if(!progress) return reject(new Error("Untracked item (progress)"))
                 progress.downloaded = curBytes
-                this.#share.eventStream.emit("progress", progress, filename)
+                this.#share.eventStream.emit("progress", progress, filename, entry.item)
                 //#this.items.set(item, progress)
             })
             event.addListener("finish", async (curBytes, totalBytes) => {
@@ -153,7 +153,7 @@ export default class WorkshopDownloadQueue {
 
                 progress.state = DownloadState.Complete
                 
-                this.#share.eventStream.emit("progress", progress, filename)
+                this.#share.eventStream.emit("progress", progress, filename, entry.item)
                 this.#log.debug({ filename }, "download completed")
                 this.#addLog("DOWNLOAD", `Downloaded ${filename}`, filename)
 
