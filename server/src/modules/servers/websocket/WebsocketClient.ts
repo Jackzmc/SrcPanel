@@ -1,8 +1,11 @@
 import { WebSocket } from "@fastify/websocket";
-import User from "../../modules/users/User.js";
+import User from "../../users/User.js";
 import type { ServerOutPacket, ServerOutPayload } from '@srcpanel/common/ServerWebsocket';
 import { FastifyRequest } from "fastify";
 
+/**
+ * A client connected to websocket
+ */
 export default class SocketClientUser {
     #socket: WebSocket
     #user: User
@@ -22,24 +25,20 @@ export default class SocketClientUser {
         return this.#user;
     }
 
-    sendPacket(packet: ServerOutPacket) {
-        this.socket.send(JSON.stringify(packet));
-    }
-    
-    sendPayload(payload: ServerOutPayload) {
-        this.sendPacket({
+    /** Sends a specific payload */
+    send(payload: ServerOutPayload) {
+        this.socket.send(JSON.stringify({
             millis: Date.now(),
             ...payload,
-        });
+        }));
     }
 
+    /** Sends an error payload */
     sendError(errorCode: string, message?: string) {
-        this.sendPayload({
+        this.send({
             type: "error",
             error: errorCode,
             message
         })
     }
-
-    
 }

@@ -245,7 +245,7 @@ export default class ServerManager {
       for(const server of Object.values(this.getAll())) {
         // This triggers an OK packet
         if(server.Plugin?.authenticated)
-          server.Plugin.Socket?.send(LiveRecordResponse.OK, server.WebsocketViewers)
+          server.Plugin.Socket?.send(LiveRecordResponse.OK, server.ws.viewers)
       }
     }, LIVE_SOCKET_KEEPALIVE_INTERVAL)
   }

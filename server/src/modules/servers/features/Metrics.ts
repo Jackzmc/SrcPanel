@@ -104,7 +104,7 @@ export default class MetricsFeature extends Feature {
         this.#latestComputeStats = computeStats
         // Only record every STATS_HISTORY_INTERVAL, as we don't want to store the last 100ms but the last 100 minutes
         if(Date.now() - this.#lastHistoryTime > STATS_HISTORY_INTERVAL) {
-            this._server.broadcastWS({
+            this._server.ws.broadcast({
               type: "metric",
               metric: computeStats
             } as Server_Metric)
@@ -296,7 +296,7 @@ export default class MetricsFeature extends Feature {
     }
 
     broadcastWSFullMetrics() {
-      this._server.broadcastWS({
+      this._server.ws.broadcast({
         type: "metric_full",
         history: this.#computeStatsHistory,
         annotations: this.Annotations

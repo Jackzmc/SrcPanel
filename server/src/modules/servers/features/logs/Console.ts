@@ -1,4 +1,4 @@
-import SocketClientUser from "../../../../modules/servers/SocketClientUser.js"
+import SocketClientUser from "../../websocket/WebsocketClient.js"
 import { Server_LogEntry } from "@srcpanel/common/ServerWebsocket"
 import Server from "../../Server.js"
 import Feature from "../Feature.js"
@@ -31,7 +31,7 @@ export default abstract class Logs extends Feature {
         if(this._lines.length > MAX_BUFFER_LINES) {
             this._lines.splice(0, 1)
         }
-        this._server.broadcastWS({
+        this._server.ws.broadcast({
             type: "log",
             ...lineEntry
         } as Server_LogEntry)
@@ -39,7 +39,7 @@ export default abstract class Logs extends Feature {
 
     sendHistory(client: SocketClientUser) {
         for(const entry of this._lines) {
-            client.sendPayload({
+            client.send({
                 type: "log",
                 ...entry
             } as Server_LogEntry)

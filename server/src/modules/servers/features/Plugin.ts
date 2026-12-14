@@ -127,7 +127,7 @@ export default class PluginFeature extends Feature implements IAction {
     /** Process a new incoming record, typically from PluginSocket */
     async pushRecord(record: LiveRecord | null) {
         // If record is null, it means shutdown is happening
-        this._server.broadcastWS({
+        this._server.ws.broadcast({
             type: "live",
             record: record
         })

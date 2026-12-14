@@ -2,7 +2,7 @@ import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import type { APIListServersV2, APIListServersV2_Groups, APIListServerGroup, APIListServersCompactV2_Server, APIListServersCompactV2, APIListServersV1_Server, APIListServersV1_Compact } from '@srcpanel/common/Server';
 import { SERVER_TYPE_MAP } from '@srcpanel/common/Server';
 import Server from '../../modules/servers/Server.js';
-import SocketClientUser from '../../modules/servers/SocketClientUser.js';
+import SocketClientUser from '../../modules/servers/websocket/WebsocketClient.js';
 import type { APIListServersV2_Server } from '@srcpanel/common/Server';
 import type { ClientOutPayload } from '@srcpanel/common/ServerWebsocket';
 
@@ -110,10 +110,10 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     if (!server) return socket.close(4000, "SERVER_NOT_FOUND");
     const client = new SocketClientUser(socket, req.user!, req)
 
-    server.addWSClient(client)
+    const unsub = server.ws.subscribe(client)
 
     socket.on("close", (code, reason) => {
-      server.removeWSClient(client)
+      unsub()
     })
 
     socket.on('message', (data, isBinary) => {
@@ -125,7 +125,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       } catch (err: any) {
         return client.sendError("INVALID_PAYLOAD", "Parse error: " + err.toString())
       }
-      server.processInPayload(client, json)
+      server.processWSRequest(client, json)
     })
 
     await server.update(true)
