@@ -193,24 +193,8 @@ export default abstract class Server implements IAction {
   }
 
   async Init(): Promise<void> {
-    // Resolve hostnames to IPa ddresses
-    try {
-      this.#publicIp =
-        (await tryResolveIPv4(this._options.public.host)) ??
-        this._options.public.host;
-      if (this._options.internal?.host)
-        this.#internalIp =
-          (await tryResolveIPv4(this._options.internal?.host)) ?? undefined;
-    } catch (err) {
-      this._log.warn(
-        {
-          err,
-          publicHost: this._options.public.host,
-          internalHost: this._options.internal?.host,
-        },
-        "could not resolve IP address",
-      );
-    }
+    // Resolve hostnames to IP addresses
+    await this.update()
 
     await Promise.allSettled([
       this.console?.init(),
@@ -219,7 +203,6 @@ export default abstract class Server implements IAction {
       this.plugin?.init(),
       this.metrics?.init(),
     ]);
-    // this._log.trace({ activityId: this.activityLogId, info: this.info, features: this.features, actions: this._actions.map(a => a.name) }, "initialized")
   }
 
   // Called by metrics timer every METRIC_INTERVAL_TIME ms
