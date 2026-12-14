@@ -33,10 +33,10 @@ export default class WorkshopDownloadQueue {
     #log: PinoLogger
 
     #logs: DownloadLogEntry[] = []
-    #pendingRestartServers: string[] = []
-    #inFlight = new Set<Promise<void>>()
-    
     #items: Map<string, QueueEntryContainer> = new Map()
+    #inFlight = new Set<Promise<void>>()
+    #pendingRestartServers: string[] = []
+    #cleanupTimeout?: ReturnType<typeof setTimeout>
 
     constructor(share: Share) {
         this.#share = share
@@ -113,7 +113,6 @@ export default class WorkshopDownloadQueue {
         }
     }
 
-    #cleanupTimeout?: ReturnType<typeof setTimeout>
 
     /** Called on queue completition */
     // TODO: this seems to be called multiple times if multiple separate downloads are queued?
