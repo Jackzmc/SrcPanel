@@ -22,13 +22,13 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       reply.send(fastify.servers.getAllGrouped((server: Server): APIListServersV1_Server => {
         return {
           name: server.name,
-          host: server.host,
+          host: server.hostname,
           ip: server.ip,
           port: server.port,
           type: SERVER_TYPE_MAP[server.game] ?? server.game,
           tags: server.tags,
           features: server.features,
-          domain: server.host,
+          domain: server.hostname,
           id: server.id,
           status: server.status,
           sortOrder: server.sortOrder,
@@ -56,7 +56,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         online: server.online,
         tags: server.tags,
         actions: server.actions,
-        host: server.host,
+        host: server.hostname,
         port: server.port,
       } as APIListServersV2_Server
     })

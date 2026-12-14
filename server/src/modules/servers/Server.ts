@@ -257,24 +257,45 @@ export default abstract class Server implements IAction {
   get name(): string | undefined {
     return this._options.name;
   }
-  /**
-   * The public hostname of server
-   */
-  get host(): string {
+  /** 
+   * The public hostname (excluding port) of server 
+   * May be a domain or an ip address 
+  */
+  get hostname(): string {
     return this._options.public.host;
   }
-  /**
-   * The internal hostname of server, or the public hostname if not set
-   */
-  get #internalHost(): string {
-    return this._options.internal?.host ?? this.host
-  }
+  /** The resolved public IP of server */
   get ip(): string {
     return this.#publicIp!;
   }
   get port(): number {
     return this._options.public.port;
   } 
+  /** The public host (domain/ip + port) of server */
+  get host(): string {
+    return `${this.host}:${this.port}`
+  }
+  /**
+   * The internal hostname of server, or the public hostname if not set (no port)
+   * If no internal hostname set, uses public's hostname
+   */
+  get #internalHostname(): string {
+    return this._options.internal?.host ?? this.hostname
+  }
+  /**
+   * The internal port of server, or public port if no internal set
+   */
+  get #internalPort(): number {
+    return this._options.internal?.port ?? this.port
+  }
+  /** 
+   * The internal host (domain/ip + port) of server 
+   * If no internal hostname or port set, uses public hostname or port
+  */
+  get #internalHost(): string {
+    return `${this.#internalHostname}:${this.#internalPort}`
+  }
+
   /** The game type, matching gamedig's type */
   get game(): string {
     return this._options.game ?? this._group.Game!;
@@ -291,6 +312,8 @@ export default abstract class Server implements IAction {
   get tags(): string[] {
     return this._options.tags ?? [];
   }
+  
+  /** exported server info */
   get info(): ServerInfo {
     return {
       game: this.game,
@@ -305,28 +328,24 @@ export default abstract class Server implements IAction {
       id: this._options.id,
       name: this._options.name,
       ip: this.ip,
-      appid: this.AppId,
-      version: this.GameVersion,
+      appid: this.appId,
+      version: this.gameVersion,
     };
   }
 
   /**
-   * Can this server perform commands (has rcon support, plugin support, or running on docker)
-   *
-   * @readonly
+   * Can this server currently perform commands (has rcon support, plugin support, or running on docker)
    * @type {boolean}
    */
   abstract get canPerformCommands(): boolean;
 
   /**
    * Returns the unix timestamp of when the server was started, if known.
-   * @readonly
    */
   abstract get startTime(): number | null;
 
   /**
    * Returns the server uptime in seconds, if known
-   * @readonly
    */
   get uptime(): number | null {
     if (!this.startTime) return null;
@@ -364,12 +383,12 @@ export default abstract class Server implements IAction {
   }
 
   /** Current version of game server reported by the game plugin if available */
-  get GameVersion(): string | null {
+  get gameVersion(): string | null {
     return this._gameVersion;
   }
 
   /** The appid reported by the game plugin if available */
-  get AppId(): number | null {
+  get appId(): number | null {
     return this._appId;
   }
 

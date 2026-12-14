@@ -58,7 +58,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
                         id: server.ContainerInstance.ContainerId,
                         name: server.name,
                         serverId: server.id,
-                        hostname: server.host,
+                        hostname: server.hostname,
                         ip: server.ip,
                         port: server.port,
                         type: server.game,
