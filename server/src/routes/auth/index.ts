@@ -42,11 +42,11 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         }
         
 
-        fastify.authmngr.subscribeNotifications(req.user!.steamid2, sendSSE)
+        const unsub = fastify.authmngr.notifications.subscribe(req.user!.steamid, sendSSE)
 
         reply.raw.on("close", () => {
             clearInterval(keepAliveTimer)
-            fastify.authmngr.unsubscribeNotifications(sendSSE)
+            unsub()
         })
     })
 

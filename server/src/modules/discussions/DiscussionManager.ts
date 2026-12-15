@@ -9,6 +9,7 @@ import Logger, { PinoLogger } from '#/util/logger.js'
 import * as Repo from "./DiscussionRepo.js";
 import Discussion from "@srcpanel/common/discussions/Discussion";
 import type { APIUser } from "@srcpanel/common/User";
+import SteamID from "steamid";
 
 const AUTO_ARCHIVE_TIME = 1000 * 60 * 60 * 24 * 10 // 10 days
 const CACHE_TTL = 1000 * 60 * 60 * 1
@@ -270,7 +271,7 @@ export default class DiscussionManager {
 
         const name = withCreator ? await user.name() : 'Someone'
 
-        await this.#authmngr.addNotification(discuss.creatorId, 
+        await this.#authmngr.notifications.addForUser(new SteamID(discuss.creatorId), 
             `${name} commented on your discussion "${discuss.title}"`, 
             {
                 link: `/discuss/${discuss.id}`,

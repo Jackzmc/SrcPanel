@@ -54,6 +54,10 @@ export default class User {
         return this.#name
     }
 
+    get steamid(): SteamID {
+        return new SteamID(this.steamid2)
+    }
+
     /**
      * Returns user's cached name, if exists 
      */
@@ -125,7 +129,7 @@ export default class User {
      * @param options
      */
     async notify(message: string, options: UserNotificationOptions = {}) {
-        await this.#fastify.authmngr.addNotification(this.steamid2, message, options)
+        await this.#fastify.authmngr.notifications.addForUser(this.steamid, message, options)
     }
 
     /**
@@ -133,11 +137,11 @@ export default class User {
      * @returns 
      */
     async getNotifications(): Promise<UserNotification[]> {
-        return await this.#fastify.authmngr.getNotifications(this.steamid2)
+        return await this.#fastify.authmngr.notifications.getForUser(this.steamid)
     }
 
     async clearNotifications(): Promise<void> {
-        await this.#fastify.authmngr.clearNotifications(this.steamid2)
+        await this.#fastify.authmngr.notifications.clearForUser(this.steamid)
     }
 
     async getOpenDiscussionsCount(): Promise<number> {

@@ -19,6 +19,7 @@ import Logger from '#/util/logger.js'
 import CacheManager from "../../modules/CacheManager.js";
 import { TABLE_PREFIX } from "../../core/database.js";
 import { ErrorWithCode } from "../../util/index.js";
+import AdminNotifications from "./AdminNotifications.js";
 const log = Logger.child({ name: "AuthManager" })
 
 interface AddAdmin {
@@ -56,8 +57,9 @@ export default class AuthManager {
     #notificationSubscribers: Map<NotificationCallback, string> = new Map()
 
     #oauthManager: OauthManager
+    #notifications: AdminNotifications
 
-    constructor(adminDatabase: Pool, steam: SteamAPI, configManager: ConfigManager, cacheManager: CacheManager) {
+    constructor(db: Pool, steam: SteamAPI, configManager: ConfigManager, cacheManager: CacheManager) {
         if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) {
             log.warn("DEBUG_DISABLE_PERMISSION_SYSTEM set, permissions are ignored")
         }
@@ -67,10 +69,27 @@ export default class AuthManager {
             maxAge: 1000 * 60 * 60 * 24 * 7 * 1 
         });
         this.#cache = cacheManager
-        this.#db = adminDatabase
+        this.#db = db
         this.steam = steam
         this.#config = configManager
         this.#oauthManager = new OauthManager(this, this.#config)
+        this.#notifications = new AdminNotifications(this, db)
+    }
+
+    get AdminCount() {
+        return Object.keys(this.admins).length
+    }
+
+    get oauth() {
+        return this.#oauthManager
+    }
+
+    get notifications() {
+        return this.#notifications
+    }
+
+    getDB() {
+        return this.#db
     }
 
     async #loadCache() {
@@ -99,9 +118,7 @@ export default class AuthManager {
         }
     }
 
-    get AdminCount() {
-        return Object.keys(this.admins).length
-    }
+
 
     async Init() {
         // Load data from cache (possibly stale), but then load the fresh data in the background
@@ -124,14 +141,6 @@ export default class AuthManager {
         log.info(`Fetched ${Object.keys(this.admins).length} admins in ${(fetchAdminsTime).toFixed(1)} ms`)
         log.info(`Fetched ${Object.keys(this.groups).length} groups in ${(fetchGroupsTime).toFixed(1)} ms`)
         await this.#saveCache()
-    }
-
-    get oauth() {
-        return this.#oauthManager
-    }
-
-    getConnection() {
-        return this.#db
     }
 
     /**
@@ -390,130 +399,6 @@ export default class AuthManager {
             lastUsed: created,
             perms: 0
         }
-    }
-
-    /**
-     * Returns all notifications for a user
-     * @param steamid2 steamid2
-     * @returns 
-     */
-    public async getNotifications(steamid2: string): Promise<UserNotification[]> {
-        const [rows] = await this.#db.execute<RowDataPacket[]>(
-            `SELECT * FROM ${TABLE_PREFIX}_user_notifications WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9)`, 
-            [steamid2]
-        )
-        return rows.map(row => {
-            return {
-                timestamp: row.timestamp,
-                message: row.message,
-                link: row.link,
-                level: row.level
-            } 
-        })
-    }
-
-    subscribeNotifications(steamid2: string, callback: NotificationCallback) {
-        this.#notificationSubscribers.set(callback, steamid2) 
-    }
-    unsubscribeNotifications(callback: NotificationCallback) {
-        this.#notificationSubscribers.delete(callback)
-    }
-    #notifyNotificationSubscribers(steamid2: string, notification: UserNotification) {
-        for(const [callback, steamid] of this.#notificationSubscribers.entries()) {
-            if(steamid === steamid2) {
-                callback(notification)
-            }
-        }
-    }
-
-
-    /**
-     * Create a notification for a user
-     *
-     * @param {string} steamid2 admin's steamid
-     * @param {string} message
-     * @param {UserNotificationOptions} [options={}]
-     * @memberof AuthManager
-     */
-    public async addNotification(steamid2: string, message: string, options: UserNotificationOptions = {}) {
-        await this.#db.execute(
-            `INSERT INTO ${TABLE_PREFIX}_user_notifications (steamid, message, link) VALUES (?, ?, ?)`,
-            [ steamid2, message, options.link ?? null ]
-        )
-        this.#notifyNotificationSubscribers(steamid2, {
-            timestamp: Math.round(Date.now()/1000),
-            message,
-            link: options.link,
-            level: options.level
-        })
-    }
-
-    /**
-     * Send bulk notifications, with the key being the steamid2 and value being notification data
-     *
-     * @param {Record<string, AddUserNotification>} notifications <steamid2, Notification>
-     * @memberof AuthManager
-     */
-    public async addNotificationsBulk(notifications: Record<string, AddUserNotification>) {
-        const conn = await this.#db.getConnection()
-        await conn.beginTransaction()
-        for(const [steamid2, notification] of Object.entries(notifications)) {
-            await conn.execute(
-                `INSERT INTO ${TABLE_PREFIX}_ (steamid, message, link) VALUES (?, ?, ?)`,
-                [ steamid2, notification.message, notification.link ?? null ]
-            )
-            this.#notifyNotificationSubscribers(steamid2, {
-                timestamp: Math.round(Date.now()/1000),
-                message: notification.message,
-                link: notification.link,
-                level: notification.level
-            })
-        }
-        await conn.commit()
-        conn.release()
-    }
-
-    /**
-     * Sends a notification to all admins
-     *
-     * @param {string} message the message
-     * @param {string?} [permission] The permission admin must have, or blank for none
-     * @param {UserNotificationOptions} [options={}]
-     * @memberof AuthManager
-     */
-    public async notifyAdmins(message: string, permission: string | null, options: UserNotificationOptions = {}) {
-        // We manually call pool because we are sending many in bulk
-        const conn = await this.#db.getConnection()
-        await conn.beginTransaction()
-        for(const admin of Object.values(this.admins)) {
-            if(!permission || this.hasPermission(admin, permission)) {
-                await conn.execute(
-                    `INSERT INTO ${TABLE_PREFIX}_user_notifications (steamid, message, link) VALUES (?, ?, ?)`,
-                    [ admin.identity, message, options.link ?? null ]
-                )
-                this.#notifyNotificationSubscribers(admin.identity, {
-                    timestamp: Math.round(Date.now()/1000),
-                    message: message,
-                    link: options.link,
-                })
-            }
-        }
-        await conn.commit()
-        conn.release()
-    }
-
-
-    /**
-     * Clears all notifications from a user
-     *
-     * @param {string} steamid2
-     * @memberof AuthManager
-     */
-    public async clearNotifications(steamid2: string) {
-        await this.#db.execute(
-            `DELETE FROM ${TABLE_PREFIX}_user_notifications WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9)`,
-            [ steamid2 ]
-        )
     }
 
     /**
