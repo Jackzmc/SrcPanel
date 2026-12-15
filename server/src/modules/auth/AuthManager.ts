@@ -188,16 +188,21 @@ export default class AuthManager {
 
     public getAdmin(steamid2: string): AdminData | undefined {
         if(!steamid2) throw new Error("steamid2 is not defined")
-        return this.admins[steamid2.slice(10)]
+        return this.admins[steamid2.slice(8)]
     }
 
     public getAdminById(id: number): AdminData | undefined {
         return Object.values(this.admins).find(admin => admin.id === id)
     }
 
+    /**
+     * Gets a safe exported version of admin data. Sets are returned as arrays
+     * @param steamid2 
+     * @returns null if no admin
+     */
     public getAdminExport(steamid2: string): ReadableAdminData | null {
         if(!steamid2) throw new Error("steamid2 is not defined")
-        const admin = this.admins[steamid2.slice(10)]
+        const admin = this.admins[steamid2.slice(8)]
         if(!admin) return null
         return {
             id: admin.id,
@@ -226,13 +231,19 @@ export default class AuthManager {
         }
     }
 
+    /**
+     * Revoke admin privileges for user, deleting their admin entry
+     * @param id admin id
+     */
     public async revokeAdmin(id: number) {
+        const admin = this.getAdminById(id)
+        if(!admin) throw new Error("Invalid admin id")
         await doTransaction(this.#db, async tx => {
             await tx.execute("DELETE FROM sm_admins WHERE id = ?", [id])
             await tx.execute("DELETE FROM sm_admins_groups WHERE admin_id = ?", [id])
             await tx.execute(`DELETE FROM ${TABLE_PREFIX}_permissions WHERE admin_id = ?`, [id])
         })
-        delete this.admins[id.toString()]
+        delete this.admins[admin.identity.slice(8)]
     }
 
     /**
@@ -296,7 +307,7 @@ export default class AuthManager {
             
         })
 
-        this.admins[admin.identity] = admin
+        this.admins[admin.identity.slice(8)] = admin
 
         return admin
     }
@@ -440,7 +451,7 @@ export default class AuthManager {
         `)
         const admins: Record<string, AdminData> = {}
         for(const row of rows) {
-            const accountId = row.identity.slice(10)
+            const accountId = row.identity.slice(8)
             // Create a new admin if we don't
             if(!admins[accountId]) {
                 const base = {
