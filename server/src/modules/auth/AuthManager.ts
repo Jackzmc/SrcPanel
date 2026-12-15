@@ -23,7 +23,7 @@ import assert from "assert";
 import APIKeyManager from "./APIKeyManager.js";
 const log = Logger.child({ name: "AuthManager" })
 
-interface AddAdmin {
+interface AddAdminOptions {
     authtype: "steam" | "name" | "ip",
     identity: string,
     flags?: string,
@@ -235,49 +235,83 @@ export default class AuthManager {
         delete this.admins[id.toString()]
     }
 
-    public async editAdmin(id: number, data: Partial<AddAdmin>) {
-        const [rows] = await this.#db.execute<RowDataPacket[]>(`SELECT * FROM sm_admins WHERE id = ?`, [id])
-        if(rows.length == 0) throw new Error("No admin with specified id exists")
-        const newAdminData = rows[0]
+    /**
+     * Edits an existing admin.
+     * @param id admin id
+     * @param data data that is merged with current data, undefined fields are untouched.
+     * @returns edited admin data
+     */
+    public async editAdmin(id: number, data: Partial<AddAdminOptions>): Promise<AdminData> {
+        const admin = this.getAdminById(id)
+        if(!admin) throw new Error("No admin with specified id exists")
 
-        for(const key in data) {
-            if(data[key]) {
-                newAdminData[key] = data[key]
-            }
-        }
+        admin.authtype = data.authtype ?? admin.authtype
+        // Incase there is an issue (invalid steamid) we allow changes
+        // We don't really need an admin to change identity ever 
+        // but I don't think it's gonna hurt
+        admin.identity = data.identity ?? admin.identity 
+        admin.name = data.name ?? admin.name
+        admin.password = data.password ?? admin.password
+        admin.authtype = data.authtype ?? admin.authtype
+        const immunity = data.immunity ?? admin.permissions.base.immunityLevel
+        const permCodes = data.codes ?? admin.permissions.codes
+        const flags = data.flags ?? admin.permissions.flags
+        const groupIds = data.groupIds ?? admin.groups.map(g => g.id.toString())
+
         await doTransaction(this.#db, async tx => {
-            await tx.execute<ResultSetHeader>(
-                "UPDATE sm_admins SET flags = ?, name = ?, immunity = ?, password = ?, authtype = ? WHERE id = ?", 
-                [newAdminData.flags, newAdminData.name, newAdminData.immunity, newAdminData.password, newAdminData.authtype, id]
+            await tx.execute<ResultSetHeader>(`
+                UPDATE sm_admins 
+                SET flags = ?, identity = ?, name = ?, immunity = ?, password = ?, authtype = ? 
+                WHERE id = ?`, 
+                [flags, admin.identity, admin.name, immunity, admin.password, admin.authtype, id]
             )
+            // Check if we changed any before wiping
             if(data.groupIds) {
                 // We don't know how many groups there are, easier to nuke them all and re-add
                 await tx.execute(
                     "DELETE FROM sm_admins_groups WHERE admin_id = ?", 
                     [id]
                 )
-                for(const groupId of data.groupIds) {
+                for(const groupId of groupIds) {
                     await tx.execute(
                         "INSERT INTO sm_admins_groups (admin_id, group_id, inherit_order) VALUES (?, ?, 0)",
                         [id, groupId]
                     )
                 }
             }
+            // Same as above
+            if(data.codes) {
+                await tx.execute(`
+                    DELETE FROM ${TABLE_PREFIX}_permissions WHERE admin_id = ?`,
+                    [ id ]
+                )
+                for(const code of permCodes) {
+                    await tx.execute(`
+                        INSERT INTO ${TABLE_PREFIX}_permissions (admin_id,code)
+                        VALUES (?, ?)`,
+                        [ id, code ]
+                    )
+                }
+            }
+            
         })
 
-        // TODO: optimize this away
-        await this.refreshAdmins()
+        this.admins[admin.identity] = admin
 
-        return {
-            admin: newAdminData,
-        }
+        return admin
     }
 
-    public async addAdmin(admin: AddAdmin) {
+    /**
+     * Creates a new admin entry, granting user admin privileges
+     * @param admin admin data
+     * @returns admin Id
+     */
+    public async addAdmin(admin: AddAdminOptions): Promise<number> {
         // TODO: Add group support
         if(admin.identity.length < 10) throw new Error("Invalid admin identity")
         const details = await this.steam.getUserDetails([new SteamID(admin.identity)])
         if(!details) throw new Error("Failed to get user details for " + admin.identity)
+
         try {
             await this.#db.execute(
                 "INSERT IGNORE INTO panel_user (steamid_part, avatar_hash) VALUES (SUBSTRING(?, 9), ?, ?)", 
@@ -424,7 +458,7 @@ export default class AuthManager {
                         ...base,
                         base
                     },
-                    groups: []
+                    groups: [],
                 }
             }
 
@@ -494,8 +528,9 @@ export default class AuthManager {
             })
     }
 
-    public async getSessions(steamid: string): Promise<SessionData[]> {
-        // Extract data from session table directly. We store some fields in the session and its serialized as JSON
+    public async getSessions(steamid: SteamID): Promise<SessionData[]> {
+        // Extract data from session table directly. 
+        // We store some fields in the session and its serialized as JSON
         const [sessions] = await this.#db.execute<RowDataPacket[]>(`
             SELECT 
                 session_id AS id, 
@@ -505,7 +540,7 @@ export default class AuthManager {
                 CAST((JSON_EXTRACT(data, '$.lastActive')) AS UNSIGNED) as lastActive
             FROM ${TABLE_PREFIX}_sessions 
             WHERE SUBSTRING(JSON_UNQUOTE(JSON_EXTRACT(data, '$.user.steamid')), 9) = SUBSTRING(?, 9)`,
-            [steamid]
+            [ steamid.getSteam2RenderedID() ]
         )
         return sessions as SessionData[]
     }
@@ -674,6 +709,13 @@ export default class AuthManager {
         }
     }
     
+    /**
+     * Authenticates a session with given admin data and steam information
+     * @param req the request to authenticate it's session
+     * @param reply unused
+     * @param admin admin data of user
+     * @param steamDetails latest steam data of user
+     */
     public async loginUser(req: FastifyRequest, reply: FastifyReply, admin: ReadableAdminData, steamDetails?: SteamUserDetails) {
         const steamInfo: SteamInfo = {
             steamid: admin.steamid,

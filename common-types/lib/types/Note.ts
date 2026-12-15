@@ -8,7 +8,7 @@ export interface APINote {
   action?: string[]
 }
 /** @deprecated use APINote */
-export type APINote = APINote
+export type Note = APINote
 export interface NoteUser {
   id: string,
   name?: string,

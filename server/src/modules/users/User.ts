@@ -248,7 +248,7 @@ export default class User {
      * @returns 
      */
     async getSessions() {
-        return await this.#fastify.authmngr.getSessions(this.steamid2)
+        return await this.#fastify.authmngr.getSessions(this.steamid)
     }
 
     /**

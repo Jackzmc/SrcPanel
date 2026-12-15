@@ -149,7 +149,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
               steamid: admin.identity,
               adminId: admin.id
             },
-            changes: newAdmin
+            changes: { admin: newAdmin }
           }
         } else {
           return reply.code(404).send({
