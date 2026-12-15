@@ -37,7 +37,6 @@ export interface OauthAuthData {
 const EXPIRES_WINDOW_S = 100
 
 
-// TODO: Add User-Agent: DiscordBot ($url, $versionNumber)
 // TODO: use providers.<provider_name>
 // TODO: fallback to providers/<provider>.png if non exist
 

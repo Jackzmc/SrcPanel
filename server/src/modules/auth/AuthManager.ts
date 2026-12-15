@@ -90,10 +90,6 @@ export default class AuthManager {
         return this.#apikeys
     }
 
-    getDB() {
-        return this.#db
-    }
-
     async #loadCache() {
         try {
             const json = await this.#cache.get<any>("auth.data")
@@ -119,8 +115,6 @@ export default class AuthManager {
             log.warn(`Failed to save auth cache (${err.message})`)
         }
     }
-
-
 
     async Init() {
         // Load data from cache (possibly stale), but then load the fresh data in the background

@@ -58,19 +58,13 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
   fastify.delete(
     '/:steamid', 
     { schema: { params: SteamIdParams }},
-    async (req: FastifyRequest<{
-    Params: APISteamIdParams
-  }>, reply) => {
+    async (req: FastifyRequest<{ Params: APISteamIdParams }>, reply) => {
     if (!req.user!.hasPermission("admins.revoke")) throw reply.api.errors.noPermission("admins.revoke")
     if (req.params.steamid.length > 10) {
       const admin = fastify.authmngr.getAdmin(req.params.steamid)
       if (admin) {
         if (admin.permissions.immunityLevel >= req.session.permissions.immunityLevel) {
-          return reply.code(403).send({
-            error: 'INVALID_IMMUNITY',
-            message: "Cannot revoke an admin who's immune to you",
-            statusCode: 403
-          })
+          throw reply.api.errors.error(403, "INVALID_IMMUNITY", "Cannot revoke an admin who's immune to you")
         }
 
         await fastify.authmngr.revokeAdmin(admin.id)
@@ -82,20 +76,12 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
           }
         })
 
-        return reply.send({
-          success: true
-        })
+        return reply.api.noContent()
       } else {
-        return reply.code(404).send({
-          error: "NOT_AN_ADMIN",
-          message: "The target user is not an admin."
-        })
+        throw reply.api.errors.error(404, "NOT_AN_ADMIN", "The target user is not an admin.")
       }
     } else {
-      return reply.code(400).send({
-        error: "INVALID_STEAMID",
-        message: "The steamid is invalid"
-      })
+      throw reply.api.errors.badRequest("INVALID_STEAMID", "The steamid is invalid")
     }
   })
 
@@ -111,17 +97,10 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
           if (immunity && immunity < 0) immunity = 0
 
           if (admin.permissions.immunityLevel >= req.session.permissions.immunityLevel) {
-            reply.code(403).send({
-              error: 'INVALID_IMMUNITY',
-              message: 'Cannot edit an admin at or above your immunity level',
-              statusCode: 403
-            })
+            throw reply.api.errors.error(403, "INVALID_IMMUNITY", 'Cannot edit an admin at or above your immunity level')
           } else if (immunity && immunity >= req.session.permissions.immunityLevel) {
-            reply.code(403).send({
-              error: 'INVALID_IMMUNITY',
-              message: "Cannot set an admin's immunity to a level higher than your own",
-              statusCode: 403
-            })
+            throw reply.api.errors.error(403, "INVALID_IMMUNITY", "Cannot set an admin's immunity to a level higher than your own")
+
           }
 
           const newAdminData = {
@@ -152,16 +131,10 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
             changes: { admin: newAdmin }
           }
         } else {
-          return reply.code(404).send({
-            error: 'ADMIN_DOES_NOT_EXIST',
-            message: "No admin exists with that steamid"
-          })
+          throw reply.api.errors.error(404, "NOT_AN_ADMIN", "The target user is not an admin.")
         }
       } else {
-        return reply.code(400).send({
-          error: "INVALID_STEAMID",
-          message: "The steamid is invalid"
-        })
+        throw reply.api.errors.badRequest("INVALID_STEAMID", "The steamid is invalid")
       }
     }
   )
