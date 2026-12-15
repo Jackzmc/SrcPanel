@@ -17,7 +17,7 @@ import { OauthAuthData } from './OauthProvider.js';
 
 import Logger from '#/util/logger.js'
 import CacheManager from "../../modules/CacheManager.js";
-import { MAIN_DB, TABLE_PREFIX } from "../../core/database.js";
+import { TABLE_PREFIX } from "../../core/database.js";
 import { ErrorWithCode } from "../../util/index.js";
 const log = Logger.child({ name: "AuthManager" })
 
@@ -595,7 +595,7 @@ export default class AuthManager {
             SELECT a.*, sag.group_id as group_id, u.last_name as resolvedName
             FROM sm_admins a
             LEFT JOIN sm_admins_groups sag on a.id = sag.admin_id
-            LEFT JOIN \`${MAIN_DB}\`.view_${TABLE_PREFIX}_user u ON SUBSTRING(a.identity, 9) = u.steamid_part 
+            LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(a.identity, 9) = u.steamid_part 
         `)
         const admins: Record<string, AdminData> = {}
         for(const row of rows) {

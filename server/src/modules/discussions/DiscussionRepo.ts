@@ -1,5 +1,5 @@
 import { APIDiscussionFlags, type APIComment, type APIDiscussionCacheableData, type APIDiscussionOption, type APIDiscussionType, type SubmissionEntry, type UserSubmission } from "@srcpanel/common/Discussions";
-import { MAIN_DB, TABLE_PREFIX, type DBClient } from "../../core/database.js";
+import { TABLE_PREFIX, type DBClient } from "../../core/database.js";
 import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import { formatDiscussion, formatDiscussionComment } from "./index.js";
 
@@ -50,7 +50,7 @@ export async function getDiscussion(db: DBClient, id: number): Promise<APIDiscus
                 SELECT COUNT(*) FROM ${TABLE_PREFIX}_discussion_comments WHERE discussion_id = d.id
             ) as comments_count 
         FROM ${TABLE_PREFIX}_discussions d 
-        LEFT JOIN \`${MAIN_DB}\`.view_${TABLE_PREFIX}_user u ON SUBSTRING(d.creator, 9) = u.steamid_part
+        LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(d.creator, 9) = u.steamid_part
         WHERE d.flags & ${APIDiscussionFlags.Archived} = 0 AND d.id = ?
         ORDER BY d.timestamp DESC`,
         [ id ]
@@ -68,7 +68,7 @@ export async function getSubmissions(db: DBClient, discussionId: number): Promis
             res.choice_id, 
             opt.label
         FROM ${TABLE_PREFIX}_discussion_responses res 
-        LEFT JOIN \`${MAIN_DB}\`.view_${TABLE_PREFIX}_user u ON SUBSTRING(res.steamid, 9)) = u.steamid_part
+        LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(res.steamid, 9)) = u.steamid_part
         LEFT JOIN ${TABLE_PREFIX}_discussion_options opt ON opt.id = res.choice_id
         WHERE res.discussion_id = ?`, 
         [ discussionId ]
@@ -198,7 +198,7 @@ export async function getComments(db: DBClient, discussionId: number, withCreato
         ? `, com.creator, u.last_name as creator_name`
         : ''
     const joinStatement = withCreator 
-        ? ` LEFT JOIN ${MAIN_DB}.view_${TABLE_PREFIX}_user u ON SUBSTRING(com.creator, 9) = u.steamid_part`
+        ? ` LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(com.creator, 9) = u.steamid_part`
         : ''
     const [rows] = await db.execute<RowDataPacket[]>(`
       SELECT com.id, com.timestamp, com.content${selectName}
