@@ -4,6 +4,7 @@ import AuthManager from '../auth/AuthManager.js';
 import { FastifyInstance } from 'fastify';
 import UserManager from './UserManager.js';
 import SteamID from 'steamid';
+import AdminPermissions from '../auth/AdminPermissions.js';
 
 export interface LogProperties {
     targetUser?: string,
@@ -165,7 +166,7 @@ export default class User {
         }
         if(!this.#adminData!.permissions.codes) return false
         for(const perm of this.#adminData!.permissions.codes) {
-            if(AuthManager.isPermissionGranted(permCode as UserPrivilegeCode, perm)) return true
+            if(AdminPermissions.isPermissionGranted(permCode as UserPrivilegeCode, perm)) return true
         }
         return false
     }

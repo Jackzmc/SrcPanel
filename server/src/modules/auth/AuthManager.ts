@@ -20,6 +20,8 @@ import CacheManager from "../../modules/CacheManager.js";
 import { TABLE_PREFIX } from "../../core/database.js";
 import { ErrorWithCode } from "../../util/index.js";
 import AdminNotifications from "./AdminNotifications.js";
+import AdminPermissions from "./AdminPermissions.js";
+import assert from "assert";
 const log = Logger.child({ name: "AuthManager" })
 
 interface AddAdmin {
@@ -42,9 +44,11 @@ export class UnauthorizedError extends ErrorWithCode {
     }
 }
 
-
+// TODO: steamid2 -> SteamID
 export default class AuthManager {
     #db: Pool
+    // TODO: use Map<> instead, and store admin Id as key?
+    // I don't want to touch this code yet
     private admins: Record<string, AdminData> = {}
     private groups: Record<number, AdminGroup> = {}
     private apikeysCache: QuickLRU<string, APIKey>
@@ -54,10 +58,9 @@ export default class AuthManager {
     // Caches the resolved name of a ban source such as discord:DISCORD_ID
     private providerNameCache: Map<string, string>
 
-    #notificationSubscribers: Map<NotificationCallback, string> = new Map()
-
     #oauthManager: OauthManager
     #notifications: AdminNotifications
+    #permissions: AdminPermissions
 
     constructor(db: Pool, steam: SteamAPI, configManager: ConfigManager, cacheManager: CacheManager) {
         if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) {
@@ -74,6 +77,7 @@ export default class AuthManager {
         this.#config = configManager
         this.#oauthManager = new OauthManager(this, this.#config)
         this.#notifications = new AdminNotifications(this, db)
+        this.#permissions = new AdminPermissions(this, db)
     }
 
     get AdminCount() {
@@ -86,6 +90,10 @@ export default class AuthManager {
 
     get notifications() {
         return this.#notifications
+    }
+
+    get permissions() {
+        return this.#permissions
     }
 
     getDB() {
@@ -152,6 +160,12 @@ export default class AuthManager {
         return req.user != undefined
     }
 
+    /**
+     * Verify a request is authorized with a valid admin
+     * @param req 
+     * @param reply unused
+     * @returns true if verified
+     */
     async verify(req: FastifyRequest, reply: FastifyReply): Promise<boolean> {
         const authorized = await this.isAuthorized(req)
         if(!authorized) {
@@ -167,9 +181,18 @@ export default class AuthManager {
         return this.getAdmin(steamid2) != undefined
     }
 
+    /** Determine if an id is a valid admin id */
+    public isAdminId(id: number): boolean {
+        return this.getAdminById(id) != null
+    }
+
     public getAdmin(steamid2: string): AdminData | undefined {
         if(!steamid2) throw new Error("steamid2 is not defined")
         return this.admins[steamid2.slice(10)]
+    }
+
+    public getAdminById(id: number): AdminData | undefined {
+        return Object.values(this.admins).find(admin => admin.id === id)
     }
 
     public getAdminExport(steamid2: string): ReadableAdminData | null {
@@ -201,18 +224,6 @@ export default class AuthManager {
                 immunityLevel: admin.permissions.immunityLevel,
             },
         }
-    }
-
-    public getAdminById(id: number): AdminData | undefined {
-        return Object.values(this.admins).find(admin => admin.id === id)
-    }
-
-    public async getPermissions(adminId: number): Promise<Set<UserPrivilegeCode>> {
-        const [rows] = await this.#db.execute<RowDataPacket[]>(
-            `SELECT code FROM ${TABLE_PREFIX}_permissions WHERE admin_id = ?`,
-            [adminId]
-        )
-        return new Set(rows.map(row => row.code))
     }
 
     public async revokeAdmin(id: number) {
@@ -439,20 +450,20 @@ export default class AuthManager {
                     continue
                 }
                 log.debug(`merging group ${parent.id} -> ${group.id}`)
-                this._mergeGroup(parent, group)
+                this.#mergeGroup(parent, group)
             }
         }
         this.groups = groups
     }
 
     // Merge parent flags and codes onto group
-    private _mergeGroup(parent: AdminGroup, group: AdminGroup) {
+    #mergeGroup(parent: AdminGroup, group: AdminGroup) {
         if(group.immunity == 0) group.immunity = parent.immunity
         
         // This merges flags from parent and group (added to set, then converted back to string)
-        group.flags = [...this._mergeToSet(parent.flags, group.flags)].join("")
+        group.flags = [...this.#mergeToSet(parent.flags, group.flags)].join("")
 
-        group.codes = this._mergeToSet(parent.codes, group.codes)
+        group.codes = this.#mergeToSet(parent.codes, group.codes)
     }
 
     /**
@@ -465,7 +476,7 @@ export default class AuthManager {
      * @return {Set<T>}  {Set<T>}
      * @memberof AuthManager
      */
-    private _mergeToSet<T>(parent: Iterable<T>, child: Iterable<T>): Set<T> {
+    #mergeToSet<T>(parent: Iterable<T>, child: Iterable<T>): Set<T> {
         const pSet = new Set<T>(parent)
         const cSet = new Set<T>(child)
 
@@ -514,7 +525,7 @@ export default class AuthManager {
                 } else {
                     admins[accountId].groups.push(group)
                     // Resolve group permissions
-                    this._applyGroup(group, admins[accountId])
+                    this.#applyGroup(group, admins[accountId])
                 }
             }
 
@@ -524,7 +535,9 @@ export default class AuthManager {
         // Now we finally resolve user permission overrides
         // This is the most time intensive as we are running a query per admin
         for(const admin of Object.values(admins)) {
-            const permissions = await this.getPermissions(admin.id)
+            const permissions = await this.#permissions.get(admin.id)
+            assert(permissions != null, "permissions should exist")
+            if(!permissions) throw new Error("")
             for(const perm of permissions) {
                 admin.permissions.codes.add(perm)
             }
@@ -532,12 +545,12 @@ export default class AuthManager {
         this.admins = admins
     }
 
-    private _applyGroup(group: AdminGroup, admin: AdminData) {
+    #applyGroup(group: AdminGroup, admin: AdminData) {
         if(group.immunity > admin.permissions.immunityLevel) admin.permissions.immunityLevel = group.immunity
         // This merges flags from group to admin (added to set, then converted back to string)
-        admin.permissions.flags = [...this._mergeToSet(group.flags, admin.permissions.flags)].join("")
+        admin.permissions.flags = [...this.#mergeToSet(group.flags, admin.permissions.flags)].join("")
 
-        admin.permissions.codes = this._mergeToSet(group.codes, admin.permissions.codes)
+        admin.permissions.codes = this.#mergeToSet(group.codes, admin.permissions.codes)
     }
 
     /**
@@ -778,26 +791,5 @@ export default class AuthManager {
         // }))
     }
 
-    public hasPermission(admin: AdminData, permission: string) {
-        if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) return true
-        for(const perm of admin.permissions.codes) {
-            if(AuthManager.isPermissionGranted(permission as UserPrivilegeCode, perm)) return true
-        }
-        return false
-    }
-
-    /**
-     * Determines if 'code' has permission against 'matchCode'
-     * @date 7/6/2023 - 10:52:10 AM
-     *
-     * @public
-     * @static
-     * @param {string} matchCode The permission to check access for 
-     * @param {string} pattern The permission to check against matchCode
-     */
-    public static isPermissionGranted(matchCode: UserPrivilegeCode, pattern: string) {
-        if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) return true
-        return minimatch(matchCode, pattern)
-    }
 
 }

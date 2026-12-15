@@ -82,7 +82,7 @@ export default class AdminNotifications {
         const conn = await this.#db.getConnection()
         await conn.beginTransaction()
         for(const admin of Object.values(this.#authMngr.getAdmins())) {
-            if(!permission || this.#authMngr.hasPermission(admin, permission)) {
+            if(!permission || this.#authMngr.permissions.hasPermission(admin, permission)) {
                 await conn.execute(
                     `INSERT INTO ${TABLE_PREFIX}_user_notifications (steamid, message, link) VALUES (?, ?, ?)`,
                     [ admin.identity, message, options.link ?? null ]
