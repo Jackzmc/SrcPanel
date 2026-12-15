@@ -9,6 +9,7 @@ import { OauthProviderId, OauthProviderData } from "@srcpanel/common/User";
 import { OauthConfig } from "./OauthManager.js";
 import AuthManager from "./AuthManager.js";
 import { USER_AGENT } from "#/util/version.js";
+import SteamID from "steamid";
 
 interface AccessTokenResponse {
     access_token: string;
@@ -63,6 +64,10 @@ export class OauthProviderUser {
     get #basicAuth() {
         const raw = Buffer.from(`${this.#oauth.clientId}:${this.#oauth.clientSecret}`).toString('base64')
         return `Basic ${raw}`
+    }
+
+    get steamid() {
+        return new SteamID(this.#steamid2)
     }
 
     async #fetchAccessToken(params: URLSearchParams) {
@@ -151,7 +156,7 @@ export class OauthProviderUser {
     /** Initalizes a user by acquiring authentication data saved in auth manager */
     async setUser(steamid2: string) {
         this.#steamid2 = steamid2
-        this.#authData = await this.#authManager.fetchProviderAuthData(steamid2, this.#providerName as OauthProviderId)
+        this.#authData = await this.#authManager.oauth.fetchUserProviderAuthData(this.steamid, this.#providerName as OauthProviderId)
         // Attempt to request a token, to check if it expired
         await this.#getAccessToken()
     }
@@ -164,8 +169,9 @@ export class OauthProviderUser {
             // No user data means .setUser was not called and .fetchDetails was not called
             throw new Error("No user data, either call .setUser() to get cached, or .fetchDetails to fetch")
         }
-        await this.#authManager.setProvider(this.#steamid2, this.#providerName as OauthProviderId, this.#userData)
-        await this.#authManager.setProviderAuthData(this.#steamid2, this.#providerName as OauthProviderId, this.#authData!)
+        if(!this.#userData) return
+        await this.#authManager.oauth.registerUserProvider(this.steamid, this.#providerName as OauthProviderId, this.#userData)
+        await this.#authManager.oauth.setUserProviderAuthData(this.steamid, this.#providerName as OauthProviderId, this.#authData!)
     }
 
     /** 
@@ -223,6 +229,6 @@ export class OauthProviderUser {
         })
         this.#authData = null
         this.#userData = null
-        await this.#authManager.setProvider(this.#steamid2, this.#providerName as OauthProviderId, null)
+        await this.#authManager.oauth.removeUserProvider(this.steamid, this.#providerName as OauthProviderId)
     }
 }

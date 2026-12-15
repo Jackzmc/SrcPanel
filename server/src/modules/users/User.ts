@@ -219,7 +219,7 @@ export default class User {
     }
 
     async removeProvider(provider: OauthProviderId) {
-        return await this.#fastify.authmngr.setProvider(this.steamid2, provider, null)
+        return await this.#fastify.authmngr.oauth.removeUserProvider(this.steamid, provider)
     }
 
     async getProvider(provider: OauthProviderId) {
@@ -231,7 +231,7 @@ export default class User {
      * Updates cached list of providers
      */
     async updateProviders() {
-        this.#providers = await this.#fastify.authmngr.updateProviders(this.steamid2)
+        this.#providers = await this.#fastify.authmngr.oauth.updateUserProviders(this.steamid)
         return this.#providers
     }
 
@@ -239,7 +239,7 @@ export default class User {
      * Fetches cached list of providers
      */
     async getProviders() {
-        this.#providers = await this.#fastify.authmngr.getProviders(this.steamid2)
+        this.#providers = await this.#fastify.authmngr.oauth.getUserProviders(this.steamid)
     }
     
 

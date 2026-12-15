@@ -1,17 +1,15 @@
 import { Pool, RowDataPacket, ResultSetHeader } from "mysql2/promise";
 import { FastifyReply, FastifyRequest } from 'fastify';
-import { AdminData, AdminGroup, OauthProviderId, SessionData, ReadableAdminGroup, UserNotification, UserProfileData, APIKey } from '@srcpanel/common/User';
-import { ReadableAdminData, UserOauthProviders, OauthProviderData } from '@srcpanel/common/User';
+import { AdminData, AdminGroup, OauthProviderId, SessionData, ReadableAdminGroup, UserNotification, UserProfileData } from '@srcpanel/common/User';
+import { ReadableAdminData } from '@srcpanel/common/User';
 import { SteamInfo, UserPrivilegeCode } from  '@srcpanel/common/Privileges';
 import { SteamUserDetails } from '@srcpanel/common/Share';
 import SteamID from "steamid";
 import FastGeoip from 'fast-geoip';
 import { SESSION_VERSION } from '../../routes/auth/steam.js';
 import SteamAPI from "../../util/steam.js";
-import crypto from 'crypto'
 import { OauthManager } from "./OauthManager.js";
 import ConfigManager from "../ConfigManager.js";
-import { OauthAuthData } from './OauthProvider.js';
 
 import Logger from '#/util/logger.js'
 import CacheManager from "../../modules/CacheManager.js";
@@ -53,10 +51,6 @@ export default class AuthManager {
     #config: ConfigManager
     #cache: CacheManager
 
-    // TODO: providers need own manager
-    // Caches the resolved name of a ban source such as discord:DISCORD_ID
-    private providerNameCache: Map<string, string>
-
     #oauthManager: OauthManager
     #notifications: AdminNotifications
     #permissions: AdminPermissions
@@ -66,12 +60,11 @@ export default class AuthManager {
         if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) {
             log.warn("DEBUG_DISABLE_PERMISSION_SYSTEM set, permissions are ignored")
         }
-        this.providerNameCache = new Map()
         this.#cache = cacheManager
         this.#db = db
         this.#steam = steam
         this.#config = configManager
-        this.#oauthManager = new OauthManager(this, this.#config)
+        this.#oauthManager = new OauthManager(this, this.#config, db)
         this.#notifications = new AdminNotifications(this, db)
         this.#permissions = new AdminPermissions(this, db)
         this.#apikeys = new APIKeyManager(this, db)
@@ -585,115 +578,7 @@ export default class AuthManager {
         return sessions as SessionData[]
     }
 
-    /**
-     * Returns a record of all providers for a user, with key being provider name, value being id for said provider .
-     * Example of `{ discord: "#####" <-- discord account's id }`
-     * @param steamid 
-     * @returns Record<providerName, providerId>
-     */
-    public async getProviders(steamid: string): Promise<UserOauthProviders> {
-        const [providers] = await this.#db.query<RowDataPacket[]>(
-            `SELECT provider, provider_id, username, avatar_url 
-            FROM ${TABLE_PREFIX}_providers 
-            WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9)`,
-            [ steamid ]
-        )
-        const result: UserOauthProviders = {}
-        for(const row of providers) {
-            const data: OauthProviderData = {
-                id: row.provider_id,
-                username: row.username,
-                avatarUrl: row.avatar_url
-            }
-            result[row.provider] = data
-        }
-        return result
-    }
 
-    
-    /**
-     * Sets or deletes a provider for a user
-     * @param steamid steamid2
-     * @param provider
-     * @param providerData null to delete, otherwise provider oauth data
-     * @param refreshToken The refresh token for the user's access
-     * @returns 
-     */
-    public async setProvider(steamid: string, providerName: OauthProviderId, providerData: OauthProviderData | null) {
-        if(providerData === null) {
-            // TOOD: also revoke token
-            return await this.#db.query<ResultSetHeader>(
-                `DELETE FROM ${TABLE_PREFIX}_providers 
-                WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9) 
-                    AND provider = ?`,
-                [ steamid, providerName ]
-            )
-        } else {
-            return await this.#db.query<ResultSetHeader>(
-                `INSERT INTO ${TABLE_PREFIX}_providers (steamid, provider, provider_id, username, avatar_url) 
-                    VALUES (?, ?, ?, ?, ?) 
-                    ON DUPLICATE KEY UPDATE username = ?, avatar_url = ?`,
-                [ steamid, providerName, providerData.id, providerData.username, providerData.avatarUrl, providerData.username, providerData.avatarUrl ]
-            )
-        }
-    }
-
-    /** 
-     * Updates every provider for user, fetching the latest avatar, username from the provider.
-     * @param steamid steamid2
-     * @returns Record<providerName, OauthProviderData>
-    */
-    public async updateProviders(steamid: string): Promise<UserOauthProviders> {
-        const providers = await this.getProviders(steamid)
-        const result: UserOauthProviders = {}
-        for(const providerName of Object.keys(providers)) {
-            const provider = await this.oauth.getProvider(providerName)
-            // Set the user, so we can fetch their access/refresh token
-            if(!provider) continue
-            await provider.setUser(steamid)
-            if(provider.isExpired) {
-                result[providerName] = null
-            } else {
-                try {
-                    result[providerName] = await provider.fetchDetails()
-                    // Don't need to pass in steamid again, it's already set by .setUser
-                    await provider.save()
-                } catch(err) {
-                    result[providerName] = null
-                }
-            }
-        }
-        return result
-    }
-
-    public async fetchProviderAuthData(steamid: string, providerName: OauthProviderId): Promise<OauthAuthData|null> {
-        const [provider] = await this.#db.query<RowDataPacket[]>(
-            `SELECT 
-                refresh_token, refresh_token_expired, access_token, access_token_expires 
-            FROM ${TABLE_PREFIX}_providers 
-            WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9) 
-            AND provider = ?`,
-            [ steamid, providerName ]
-        )
-        if(!provider) return null
-        return {
-            refreshToken: provider[0].refresh_token,
-            refreshTokenExpired: provider[0].refresh_token_expired,
-            accessToken: provider[0].access_token,
-            accessTokenExpires: provider[0].access_token_expires
-        }
-    }
-
-    public async setProviderAuthData(steamid: string, providerName: OauthProviderId, providerData: OauthAuthData) {
-        return await this.#db.query<ResultSetHeader>(
-            `UPDATE ${TABLE_PREFIX}_providers 
-            SET refresh_token = ?, refresh_token_expired = ?, access_token = ?, access_token_expires = ? 
-            WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9) 
-                AND provider = ?`,
-            [ providerData.refreshToken, providerData.refreshTokenExpired, providerData.accessToken, providerData.accessTokenExpires, steamid, providerName ]
-        )
-    }
-    
     /**
      * Gets an admin user by a provider and the id for given provider 
      * @param provider the provider service
@@ -701,35 +586,11 @@ export default class AuthManager {
      * @returns 
      */
     public async getAdminByProvider(provider: OauthProviderId, id: string) {
-        const [rows] = await this.#db.execute<RowDataPacket[]>(
-            `SELECT steamid FROM ${TABLE_PREFIX}_providers WHERE provider = ? and provider_id = ?`, 
-            [provider, id]
-        )
-
-        if(rows.length > 0) {
-            return this.getAdminExport(rows[0].steamid)
-        }
+        const steamid = await this.#oauthManager.getSteamidByProvider(provider, id)
+        if(steamid) return this.getAdminExport(steamid.getSteam2RenderedID())
         return null
     }
 
-    /**
-     * Gets an admin name by a provider and the id for given provider 
-     * @param provider the provider service
-     * @param id id for provider service
-     * @returns 
-     */
-    public async getNameFromProvider(provider: OauthProviderId, providerId: string): Promise<string|null> {
-        const cached = this.providerNameCache.get(`${provider}:${providerId}`)
-        if(cached) return cached
-        const [rows] = await this.#db.query<RowDataPacket[]>(
-            `SELECT username FROM ${TABLE_PREFIX}_providers 
-            WHERE provider_id = ? AND provider = ?`,
-            [ providerId, provider ]
-        )
-        if(rows.length === 0) return null
-        this.providerNameCache.set(`${provider}:${providerId}`, rows[0].username)
-        return rows[0].username
-    }
 
     /**
      * Returns user's profile data, if it exists

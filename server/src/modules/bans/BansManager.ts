@@ -33,7 +33,7 @@ export default class BansManager {
                 this.#playerManager.enqueueNameResolve(new SteamID(ban.executor.id))
             }
             if(ban.executor.nameResolver === "provider" && ban.executor.provider) {
-                ban.executor.name = await this.#authManager.getNameFromProvider(ban.executor.provider as OauthProviderId, ban.executor.id)
+                ban.executor.name = await this.#authManager.oauth.getNameFromProvider(ban.executor.provider as OauthProviderId, ban.executor.id)
             }
         }
         return bans
@@ -43,7 +43,7 @@ export default class BansManager {
         const bans = await Repo.getBansForUser(this.#pool, steamid)
         for(const ban of bans) {
             if(ban.executor.nameResolver === "provider" && ban.executor.provider) {
-                ban.executor.name = await this.#authManager.getNameFromProvider(ban.executor.provider as OauthProviderId, ban.executor.id)
+                ban.executor.name = await this.#authManager.oauth.getNameFromProvider(ban.executor.provider as OauthProviderId, ban.executor.id)
             }
         }
         return bans
