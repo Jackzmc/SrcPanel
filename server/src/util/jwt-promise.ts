@@ -6,9 +6,11 @@ export interface Jwt<T extends JWT.JwtPayload> extends JWT.Jwt {
 
 export const JsonWebTokenError = JWT.JsonWebTokenError
 
-// This is an async/await promise wrapper over the jsonwebtoken package which does callback style 
+/**
+ * This is an async/await promise wrapper over the jsonwebtoken package which does callback style 
+ */
 export default {
-    /// Verifies a token, returning payload T, erroring on invalid JWT, or incorrect secret
+    /** Verifies a token, returning payload T, erroring on invalid JWT, or incorrect secret */
     verify<T extends JWT.JwtPayload>(token: string, secretOrPublicKey: JWT.Secret, options?: JWT.VerifyOptions): Promise<Jwt<T>> {
         return new Promise((resolve, reject) => {
             JWT.verify(token, secretOrPublicKey, {...options, complete: true }, (err, data) => {
@@ -17,7 +19,7 @@ export default {
             })
         })
     },
-    /// Verifies a token, returning null if it fails validation
+    /** Verifies a token, returning null if it fails validation */
     async tryVerify<T extends JWT.JwtPayload>(token: string, secretOrPublicKey: JWT.Secret, options?: JWT.VerifyOptions): Promise<Jwt<T>|null> {
         try {
             return await this.verify(token, secretOrPublicKey, options)

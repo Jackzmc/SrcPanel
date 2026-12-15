@@ -28,5 +28,5 @@ export async function getPanelVersion(): Promise<string | null> {
   return `${result.major}.${result.minor ?? 0}`
 }
 
-export const USER_AGENT = `SrcPanel/${(await getPanelVersion()) ?? '2'} (+https://codeberg.com/jackzmc/srcpanel)`
+export const USER_AGENT = `SrcPanel/${(await getPanelVersion()) ?? '2'} (+https://codeberg.org/jackzmc/srcpanel)`
 

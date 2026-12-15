@@ -28,6 +28,8 @@ interface WhereConditionInternal {
 /**
  * Utility to build queries with dynamic data. 
  * Only supports select conditions
+ * 
+ * It's safety has not been tested 
  */
 export class QueryBuilder {
     #tableName: string
