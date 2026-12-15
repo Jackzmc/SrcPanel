@@ -2,7 +2,7 @@ import SteamID from 'steamid';
 import SteamAPI from '../../util/steam.js'
 import { Pool, RowDataPacket } from 'mysql2/promise';
 import { UserNameEntry } from '@srcpanel/common/User';
-import { TABLE_PREFIX } from '../../core/database.js';
+import { doTransaction, TABLE_PREFIX } from '../../core/database.js';
 import Logger from '#/util/logger.js'
 
 const log = Logger.child({ name: 'UserManager' })
@@ -42,27 +42,37 @@ export default class UserManager {
    */
   async insertUser(user: IUserData) {
     if (!user.steamid2) throw new Error("No account id provided")
-    const conn = await this.#db.getConnection()
-    await conn.beginTransaction()
-    await conn.query(`INSERT INTO ${TABLE_PREFIX}_user (steamid_part, avatar_hash) VALUES (SUBSTRING(?,9), ?)`, [ user.steamid2, user.avatarHash ]);
-    await conn.query(`INSERT INTO ${TABLE_PREFIX}_user_names (steamid_part, name) VALUES (SUBSTRING(?,9), ?)`, [ user.steamid2, user.name ]);
-    await conn.commit()
-    conn.release()
+    await doTransaction(this.#db, async tx => {
+      await tx.execute(`INSERT INTO ${TABLE_PREFIX}_user (steamid_part, avatar_hash) VALUES (SUBSTRING(?,9), ?)`, [ user.steamid2, user.avatarHash ]);
+      await tx.execute(`INSERT INTO ${TABLE_PREFIX}_user_names (steamid_part, name) VALUES (SUBSTRING(?,9), ?)`, [ user.steamid2, user.name ]);
+    })
   }
 
   async updateUser(user: IUserData) {
-    const conn = await this.#db.getConnection()
-    await conn.beginTransaction()
-    await conn.query(`UPDATE ${TABLE_PREFIX}_user SET avatar_hash = ? WHERE steamid_part = SUBSTRING(?,9)`, [ user.avatarHash, user.steamid2 ]);
-    const [rows] = await conn.query<RowDataPacket[]>(`SELECT last_name FROM view_${TABLE_PREFIX}_user WHERE user.steamid2 = SUBSTRING(?,9)`, [ user.steamid2 ])
-    if (rows.length > 0) {
-      const lastName = rows[0].last_name
-      if (lastName != user.name) {
-        await conn.query(`INSERT INTO ${TABLE_PREFIX}_user_names (steamid_part, name) VALUES (SUBSTRING(?,9), ?)`, [ user.steamid2, user.name ]);
+    await doTransaction(this.#db, async tx => {
+      await tx.query(`
+        UPDATE ${TABLE_PREFIX}_user 
+        SET avatar_hash = ? 
+        WHERE steamid_part = SUBSTRING(?,9)`, 
+        [ user.avatarHash, user.steamid2 ]
+      );
+
+      const [rows] = await tx.execute<RowDataPacket[]>(`
+        SELECT last_name FROM view_${TABLE_PREFIX}_user 
+        WHERE user.steamid2 = SUBSTRING(?,9)`, 
+        [ user.steamid2 ]
+      )
+      if (rows.length > 0) {
+        const lastName = rows[0].last_name
+        if (lastName != user.name) {
+          await tx.execute(`
+            INSERT INTO ${TABLE_PREFIX}_user_names (steamid_part, name) 
+            VALUES (SUBSTRING(?,9), ?)`, 
+            [ user.steamid2, user.name ]
+          );
+        }
       }
-    }
-    await conn.commit()
-    conn.release()
+    })
   }
 
   /**

@@ -43,6 +43,6 @@ export async function doTransaction<T = void>(db: DBPool, fn: (conn: DBConn, ...
     await conn.rollback()
     throw err
   } finally {
-    await conn.release()
+    conn.release()
   }
 }

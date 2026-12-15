@@ -15,7 +15,7 @@ import { OauthAuthData } from './OauthProvider.js';
 
 import Logger from '#/util/logger.js'
 import CacheManager from "../../modules/CacheManager.js";
-import { TABLE_PREFIX } from "../../core/database.js";
+import { doTransaction, TABLE_PREFIX } from "../../core/database.js";
 import { ErrorWithCode } from "../../util/index.js";
 import AdminNotifications from "./AdminNotifications.js";
 import AdminPermissions from "./AdminPermissions.js";
@@ -227,13 +227,11 @@ export default class AuthManager {
     }
 
     public async revokeAdmin(id: number) {
-        const conn = await this.#db.getConnection()
-        conn.beginTransaction()
-        await conn.execute<ResultSetHeader>("DELETE FROM sm_admins WHERE id = ?", [id])
-        await conn.execute<ResultSetHeader>("DELETE FROM sm_admins_groups WHERE admin_id = ?", [id])
-        await conn.execute<ResultSetHeader>(`DELETE FROM ${TABLE_PREFIX}_permissions WHERE admin_id = ?`, [id])
-        await conn.commit()
-        conn.release()
+        await doTransaction(this.#db, async tx => {
+            await tx.execute("DELETE FROM sm_admins WHERE id = ?", [id])
+            await tx.execute("DELETE FROM sm_admins_groups WHERE admin_id = ?", [id])
+            await tx.execute(`DELETE FROM ${TABLE_PREFIX}_permissions WHERE admin_id = ?`, [id])
+        })
         delete this.admins[id.toString()]
     }
 
@@ -247,32 +245,25 @@ export default class AuthManager {
                 newAdminData[key] = data[key]
             }
         }
-        const conn = await this.#db.getConnection()
-        await conn.beginTransaction()
-        await conn.query<ResultSetHeader>(
-            "UPDATE sm_admins SET flags = ?, name = ?, immunity = ?, password = ?, authtype = ? WHERE id = ?", 
-            [newAdminData.flags, newAdminData.name, newAdminData.immunity, newAdminData.password, newAdminData.authtype, id]
-        )
-
-        // TODO: update permissions
-
-        // If a change in groups
-        if(data.groupIds) {
-            // We don't know how many groups there are, easier to nuke them all and re-add
-            await conn.query<ResultSetHeader>(
-                "DELETE FROM sm_admins_groups WHERE admin_id = ?", 
-                [id]
+        await doTransaction(this.#db, async tx => {
+            await tx.execute<ResultSetHeader>(
+                "UPDATE sm_admins SET flags = ?, name = ?, immunity = ?, password = ?, authtype = ? WHERE id = ?", 
+                [newAdminData.flags, newAdminData.name, newAdminData.immunity, newAdminData.password, newAdminData.authtype, id]
             )
-            for(const groupId of data.groupIds) {
-                await conn.execute(
-                    "INSERT INTO sm_admins_groups (admin_id, group_id, inherit_order) VALUES (?, ?, 0)",
-                    [id, groupId]
+            if(data.groupIds) {
+                // We don't know how many groups there are, easier to nuke them all and re-add
+                await tx.execute(
+                    "DELETE FROM sm_admins_groups WHERE admin_id = ?", 
+                    [id]
                 )
+                for(const groupId of data.groupIds) {
+                    await tx.execute(
+                        "INSERT INTO sm_admins_groups (admin_id, group_id, inherit_order) VALUES (?, ?, 0)",
+                        [id, groupId]
+                    )
+                }
             }
-        }
-
-        await conn.commit()
-        conn.release()
+        })
 
         // TODO: optimize this away
         await this.refreshAdmins()
@@ -300,35 +291,31 @@ export default class AuthManager {
             log.warn(`Could not insert admin resolved name (${admin.identity}, name ${details[0].personaname}):`, err.sqlMessage)
         }
 
-        const conn = await this.#db.getConnection()
-        await conn.beginTransaction()
-        const [ok] = await conn.execute<ResultSetHeader>(
-            `INSERT INTO sm_admins (authtype, identity, password, flags, name, immunity) 
-            VALUES (:authtype, :identity, :password, :flags, :name, :immunity)`,
-            {
-                authtype: admin.authtype || "steam",
-                identity: admin.identity,
-                password: admin.password || "",
-                flags: admin.flags || "",
-                name: admin.name || "",
-                immunity: admin.immunity || 0,
+        const id = await doTransaction(this.#db, async tx => {
+            const [ok] = await tx.execute<ResultSetHeader>(
+                `INSERT INTO sm_admins (authtype, identity, password, flags, name, immunity) 
+                VALUES (:authtype, :identity, :password, :flags, :name, :immunity)`,
+                {
+                    authtype: admin.authtype || "steam",
+                    identity: admin.identity,
+                    password: admin.password || "",
+                    flags: admin.flags || "",
+                    name: admin.name || "",
+                    immunity: admin.immunity || 0,
+                }
+            )
+            if(admin.groupIds) {
+                for(const groupId of admin.groupIds) {
+                    // Currently silently ignores if group does not exist. This should be changed.
+                    await tx.execute(
+                        "INSERT INTO sm_admins_groups (admin_id, group_id, inherit_order) VALUES (?, ?, 0)",
+                        [id, groupId]
+                    )
+                }
             }
-        )
 
-        const id = ok.insertId
-
-        if(admin.groupIds) {
-            for(const groupId of admin.groupIds) {
-                // Currently silently ignores if group does not exist. This should be changed.
-                await conn.execute(
-                    "INSERT INTO sm_admins_groups (admin_id, group_id, inherit_order) VALUES (?, ?, 0)",
-                    [id, groupId]
-                )
-            }
-        }
-
-        await conn.commit()
-        conn.release()
+            return ok.insertId
+        })
 
         // TODO: optimize this away
         await this.refreshAdmins()

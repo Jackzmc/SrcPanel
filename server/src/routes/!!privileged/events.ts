@@ -1,7 +1,7 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import { RowDataPacket } from 'mysql2';
 import { APIEvent, APIEventDetailed, APIWeekAvailability, EventDataSubmission } from '@srcpanel/common/Event';
-import { TABLE_PREFIX } from '../../core/database.js';
+import { doTransaction, TABLE_PREFIX } from '../../core/database.js';
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
     fastify.get('/', async (req, reply) => {
@@ -84,17 +84,15 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
                 message: "No weeks were provided"
             })
         }
-        const conn = await fastify.db.getConnection()
-        await conn.beginTransaction()
-        for(const week of req.body.weeks) {
-            await conn.execute(`
-                INSERT INTO ${TABLE_PREFIX}_event_responses (event_id, steamid, week_start, days) 
-                VALUES (?, ?, ?, FROM_BASE64(?)) ON DUPLICATE KEY UPDATE days = FROM_BASE64(?)`, 
-                [req.params.id, req.user!.steamid2, week.startDate, week.data, week.data]
-            )    
-        }
-        await conn.commit()
-        conn.release()
+        await doTransaction(fastify.db, async tx => {
+            for(const week of req.body.weeks) {
+                await tx.execute(`
+                    INSERT INTO ${TABLE_PREFIX}_event_responses (event_id, steamid, week_start, days) 
+                    VALUES (?, ?, ?, FROM_BASE64(?)) ON DUPLICATE KEY UPDATE days = FROM_BASE64(?)`, 
+                    [req.params.id, req.user!.steamid2, week.startDate, week.data, week.data]
+                )    
+            }
+        })
         return reply.status(204).send()
     })
 }

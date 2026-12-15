@@ -1,5 +1,5 @@
 import type SteamID from "steamid"
-import { TABLE_PREFIX, type DBPool } from "../../core/database.js"
+import { doTransaction, TABLE_PREFIX, type DBPool } from "../../core/database.js"
 import type AuthManager from "./AuthManager.js"
 import type { APIKey } from "@srcpanel/common/User"
 import type { ResultSetHeader, RowDataPacket } from "mysql2"
@@ -27,21 +27,20 @@ export default class APIKeyManager {
      * @returns 
      */
     public async create(steamid: SteamID): Promise<APIKey> {
-        const conn = await this.#db.getConnection()
-        await conn.beginTransaction()
-        await conn.execute<ResultSetHeader>(
-            `DELETE FROM ${TABLE_PREFIX}_apikeys WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9)`,
-            [ steamid.getSteam2RenderedID() ]
-        )
-
         const id = Crypto.randomBytes(32).toString('hex')
-        await conn.execute<ResultSetHeader>(
-            `INSERT INTO ${TABLE_PREFIX}_apikeys (id, steamid, perms, created, lastUsed) VALUES (?, ?, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())`,
-            [ id, steamid.getSteam2RenderedID() ]
-        )
+        await doTransaction(this.#db, async tx => {
+            // Revoke previous key
+            await tx.execute<ResultSetHeader>(
+                `DELETE FROM ${TABLE_PREFIX}_apikeys WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9)`,
+                [ steamid.getSteam2RenderedID() ]
+            )
 
-        await conn.commit()
-        conn.release()
+            await tx.execute<ResultSetHeader>(
+                `INSERT INTO ${TABLE_PREFIX}_apikeys (id, steamid, perms, created, lastUsed) VALUES (?, ?, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())`,
+                [ id, steamid.getSteam2RenderedID() ]
+            
+            )
+        })
 
         const created = Math.floor(Date.now() / 1000)
         return {
