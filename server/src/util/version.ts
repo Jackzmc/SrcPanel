@@ -1,5 +1,9 @@
 import { exec } from 'node:child_process'
 import { parse } from 'semver'
+
+// TODO: pull from root package.json?
+const GIT_REPO = `https://codeberg.org/jackzmc/srcpanel`
+
 /**
  * Gets the current version of panel based off current git branch. 
  * This can be a tag (v1.0.0, 'feat-my-branch', or branch like 'master')
@@ -28,5 +32,5 @@ export async function getPanelVersion(): Promise<string | null> {
   return `${result.major}.${result.minor ?? 0}`
 }
 
-export const USER_AGENT = `SrcPanel/${(await getPanelVersion()) ?? '2'} (+https://codeberg.org/jackzmc/srcpanel)`
+export const USER_AGENT = `SrcPanel/${(await getPanelVersion()) ?? '2'} (+${GIT_REPO})`
 
