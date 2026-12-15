@@ -1,7 +1,6 @@
 import { Pool, RowDataPacket, ResultSetHeader } from "mysql2/promise";
-import QuickLRU from 'quick-lru'
 import { FastifyReply, FastifyRequest } from 'fastify';
-import { AdminData, AdminGroup, OauthProviderId, SessionData, ReadableAdminGroup, UserNotification, UserNotificationOptions, AddUserNotification, UserProfileData, APIKey } from '@srcpanel/common/User';
+import { AdminData, AdminGroup, OauthProviderId, SessionData, ReadableAdminGroup, UserNotification, UserProfileData, APIKey } from '@srcpanel/common/User';
 import { ReadableAdminData, UserOauthProviders, OauthProviderData } from '@srcpanel/common/User';
 import { SteamInfo, UserPrivilegeCode } from  '@srcpanel/common/Privileges';
 import { SteamUserDetails } from '@srcpanel/common/Share';
@@ -10,7 +9,6 @@ import FastGeoip from 'fast-geoip';
 import { SESSION_VERSION } from '../../routes/auth/steam.js';
 import SteamAPI from "../../util/steam.js";
 import crypto from 'crypto'
-import { minimatch } from 'minimatch'
 import { OauthManager } from "./OauthManager.js";
 import ConfigManager from "../ConfigManager.js";
 import { OauthAuthData } from './OauthProvider.js';
@@ -22,6 +20,7 @@ import { ErrorWithCode } from "../../util/index.js";
 import AdminNotifications from "./AdminNotifications.js";
 import AdminPermissions from "./AdminPermissions.js";
 import assert from "assert";
+import APIKeyManager from "./APIKeyManager.js";
 const log = Logger.child({ name: "AuthManager" })
 
 interface AddAdmin {
@@ -51,7 +50,6 @@ export default class AuthManager {
     // I don't want to touch this code yet
     private admins: Record<string, AdminData> = {}
     private groups: Record<number, AdminGroup> = {}
-    private apikeysCache: QuickLRU<string, APIKey>
     private steam: SteamAPI
     #config: ConfigManager
     #cache: CacheManager
@@ -61,16 +59,13 @@ export default class AuthManager {
     #oauthManager: OauthManager
     #notifications: AdminNotifications
     #permissions: AdminPermissions
+    #apikeys: APIKeyManager
 
     constructor(db: Pool, steam: SteamAPI, configManager: ConfigManager, cacheManager: CacheManager) {
         if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) {
             log.warn("DEBUG_DISABLE_PERMISSION_SYSTEM set, permissions are ignored")
         }
         this.providerNameCache = new Map()
-        this.apikeysCache = new QuickLRU<string, APIKey>({ 
-            maxSize: 100, 
-            maxAge: 1000 * 60 * 60 * 24 * 7 * 1 
-        });
         this.#cache = cacheManager
         this.#db = db
         this.steam = steam
@@ -78,6 +73,7 @@ export default class AuthManager {
         this.#oauthManager = new OauthManager(this, this.#config)
         this.#notifications = new AdminNotifications(this, db)
         this.#permissions = new AdminPermissions(this, db)
+        this.#apikeys = new APIKeyManager(this, db)
     }
 
     get AdminCount() {
@@ -94,6 +90,10 @@ export default class AuthManager {
 
     get permissions() {
         return this.#permissions
+    }
+
+    get apikeys() {
+        return this.#apikeys
     }
 
     getDB() {
@@ -334,82 +334,6 @@ export default class AuthManager {
         await this.refreshAdmins()
 
         return id
-    }
-
-    /**
-     * Gets the generated API key by its id from cache, or from database if exists
-     * @param id the API key id
-     * @returns 
-     */
-    public async getAPIKey(id: string): Promise<APIKey|null> {
-        let apikey = this.apikeysCache.get(id)
-        if(!apikey) {
-            const [rows] = await this.#db.execute<RowDataPacket[]>(
-                `SELECT * FROM ${TABLE_PREFIX}_apikeys WHERE id = ?`, 
-                [id]
-            )
-            if(rows.length == 0) return null
-            apikey = {
-                id: rows[0].id,
-                steamid: rows[0].steamid,
-                perms: rows[0].perms,
-                created: rows[0].created,
-                lastUsed: rows[0].lastUsed
-            }
-            this.apikeysCache.set(id, apikey)
-        }
-        return apikey
-    }
-
-    /**
-     * Gets the generated API key, if exist, for a user
-     * @param steamid steamid2
-     * @returns 
-     */
-    public async getAPIKeyForUser(steamid: string): Promise<APIKey|null> {
-        const [rows] = await this.#db.execute<RowDataPacket[]>(
-            `SELECT * FROM ${TABLE_PREFIX}_apikeys WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9)`,
-            [ steamid ]
-        )
-        return rows.length > 0 ? {
-            id: rows[0].id,
-            steamid: rows[0].steamid,
-            perms: rows[0].perms,
-            created: rows[0].created,
-            lastUsed: rows[0].lastUsed
-         } : null
-    }
-
-    /**
-     * (Re-)generates an API key for a user, deleting their old one if it exists.
-     * @param steamid steamid2
-     * @returns 
-     */
-    public async createApiKey(steamid: string): Promise<APIKey> {
-        const conn = await this.#db.getConnection()
-        await conn.beginTransaction()
-        await conn.execute<ResultSetHeader>(
-            `DELETE FROM ${TABLE_PREFIX}_apikeys WHERE SUBSTRING(steamid, 9) = SUBSTRING(?, 9)`,
-            [ steamid ]
-        )
-
-        const id = crypto.randomBytes(32).toString('hex')
-        await conn.execute<ResultSetHeader>(
-            `INSERT INTO ${TABLE_PREFIX}_apikeys (id, steamid, perms, created, lastUsed) VALUES (?, ?, 0, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())`,
-            [ id, steamid ]
-        )
-
-        await conn.commit()
-        conn.release()
-
-        const created = Math.floor(Date.now() / 1000)
-        return {
-            id,
-            steamid,
-            created,
-            lastUsed: created,
-            perms: 0
-        }
     }
 
     /**

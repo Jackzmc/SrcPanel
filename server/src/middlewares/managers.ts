@@ -56,7 +56,7 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
         throw reply.api.errors.notLoggedIn("INVALID_APIKEY", "Missing or invalid x-apikey or authorization header")
       }
 
-      const apikey = await fastify.authmngr.getAPIKey(token)
+      const apikey = await fastify.authmngr.apikeys.get(token)
       if (apikey) {
         req.user = new User(fastify, apikey.steamid)
       }

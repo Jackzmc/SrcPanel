@@ -256,11 +256,11 @@ export default class User {
      * @returns 
      */
     async getApiKey() {
-        return this.#fastify.authmngr.getAPIKeyForUser(this.steamid2)
+        return this.#fastify.authmngr.apikeys.getForUser(this.steamid)
     }
 
     async regenerateApiKey() {
-        return this.#fastify.authmngr.createApiKey(this.steamid2)
+        return this.#fastify.authmngr.apikeys.create(this.steamid)
     }
 
     equals(id: string) {
