@@ -1,6 +1,5 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyReply, FastifyRequest } from 'fastify';
 import QuickLRU from 'quick-lru';
-import { ADMINS_DB } from '../../core/database.js';
 const CMS_CONFIG = {
     tables: {
         'rules_procedures': {
@@ -25,7 +24,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         if(cache.has(req.params.table)) {
             return cache.get(req.params.table)
         }
-        const [rows] = await fastify.db.query(`SELECT * FROM \`${ADMINS_DB}\`.${req.params.table}`)
+        const [rows] = await fastify.db.query(`SELECT * FROM ${req.params.table}`)
         cache.set(req.params.table, rows)
         return rows
     })

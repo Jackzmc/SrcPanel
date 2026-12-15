@@ -1,11 +1,11 @@
 import { APIDiscussionFlags, type APIComment, type APIDiscussionCacheableData, type APIDiscussionOption, type APIDiscussionType, type SubmissionEntry, type UserSubmission } from "@srcpanel/common/Discussions";
-import { ADMINS_DB, MAIN_DB, TABLE_PREFIX, type DBClient } from "../../core/database.js";
+import { MAIN_DB, TABLE_PREFIX, type DBClient } from "../../core/database.js";
 import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import { formatDiscussion, formatDiscussionComment } from "./index.js";
 
 export async function getArchivedCount(db: DBClient): Promise<number> {
     const [rows] = await db.execute<RowDataPacket[]>(
-        `SELECT COUNT(*) count FROM \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussions d
+        `SELECT COUNT(*) count FROM ${TABLE_PREFIX}_discussions d
         WHERE d.flags & ${APIDiscussionFlags.Archived} = ${APIDiscussionFlags.Archived}`
     )
     return Number(rows[0].count)
@@ -24,10 +24,10 @@ export async function getDiscussions(db: DBClient, archived = false): Promise<AP
             d.creator, 
             u.last_name as creator_name, 
             (
-                SELECT COUNT(*) FROM \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussion_comments WHERE discussion_id = d.id
+                SELECT COUNT(*) FROM ${TABLE_PREFIX}_discussion_comments WHERE discussion_id = d.id
             ) as comments_count 
-        FROM \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussions d 
-        LEFT JOIN \`${MAIN_DB}\`.view_${TABLE_PREFIX}_user u ON SUBSTRING(d.creator, 9) = u.steamid_part 
+        FROM ${TABLE_PREFIX}_discussions d 
+        LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(d.creator, 9) = u.steamid_part 
         WHERE d.flags & ${APIDiscussionFlags.Archived} = ${archived ? APIDiscussionFlags.Archived : 0} 
         ORDER BY d.timestamp DESC`
     )
@@ -47,9 +47,9 @@ export async function getDiscussion(db: DBClient, id: number): Promise<APIDiscus
             d.creator, 
             u.last_name as creator_name, 
             (
-                SELECT COUNT(*) FROM \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussion_comments WHERE discussion_id = d.id
+                SELECT COUNT(*) FROM ${TABLE_PREFIX}_discussion_comments WHERE discussion_id = d.id
             ) as comments_count 
-        FROM \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussions d 
+        FROM ${TABLE_PREFIX}_discussions d 
         LEFT JOIN \`${MAIN_DB}\`.view_${TABLE_PREFIX}_user u ON SUBSTRING(d.creator, 9) = u.steamid_part
         WHERE d.flags & ${APIDiscussionFlags.Archived} = 0 AND d.id = ?
         ORDER BY d.timestamp DESC`,
@@ -67,9 +67,9 @@ export async function getSubmissions(db: DBClient, discussionId: number): Promis
             res.text, 
             res.choice_id, 
             opt.label
-        FROM \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussion_responses res 
+        FROM ${TABLE_PREFIX}_discussion_responses res 
         LEFT JOIN \`${MAIN_DB}\`.view_${TABLE_PREFIX}_user u ON SUBSTRING(res.steamid, 9)) = u.steamid_part
-        LEFT JOIN \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussion_options opt ON opt.id = res.choice_id
+        LEFT JOIN ${TABLE_PREFIX}_discussion_options opt ON opt.id = res.choice_id
         WHERE res.discussion_id = ?`, 
         [ discussionId ]
     )
@@ -94,8 +94,8 @@ export async function getUserSubmissions(db: DBClient, discussionId: number, use
             res.text, 
             res.choice_id, 
             opt.label
-        FROM \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussion_responses res 
-        LEFT JOIN \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussion_options opt ON opt.id = res.choice_id
+        FROM ${TABLE_PREFIX}_discussion_responses res 
+        LEFT JOIN ${TABLE_PREFIX}_discussion_options opt ON opt.id = res.choice_id
         WHERE res.discussion_id = ? AND SUBSTRING(res.steamid, 9)) = SUBSTRING(?, 9)`, 
         [ discussionId, userSteamid ]
     )
@@ -112,7 +112,7 @@ export async function getUserSubmissions(db: DBClient, discussionId: number, use
 
 export async function getOptions(db: DBClient, discussionId: number): Promise<APIDiscussionOption[]> {
     const [rows] = await db.execute<RowDataPacket[]>(
-        `SELECT * FROM ${ADMINS_DB}.${TABLE_PREFIX}_discussion_options 
+        `SELECT * FROM ${TABLE_PREFIX}_discussion_options 
         WHERE discussion_id = ?`, 
         [ discussionId ]
     )
@@ -121,7 +121,7 @@ export async function getOptions(db: DBClient, discussionId: number): Promise<AP
 
 export async function setDiscussionFlags(db: DBClient, discussionId: number, flags: number) {
     await db.execute(`
-        UPDATE ${ADMINS_DB}.${TABLE_PREFIX}_discussions 
+        UPDATE ${TABLE_PREFIX}_discussions 
         SET flags = ?
         WHERE id = ?`, 
         [flags, discussionId]
@@ -130,7 +130,7 @@ export async function setDiscussionFlags(db: DBClient, discussionId: number, fla
 
 export async function clearAnswers(db: DBClient, discussionId: number, userSteamid: string) {
      await db.execute(`
-        DELETE FROM ${ADMINS_DB}.${TABLE_PREFIX}_discussion_responses 
+        DELETE FROM ${TABLE_PREFIX}_discussion_responses 
         WHERE discussion_id = ? 
             AND steamid = ?`, 
         [discussionId, userSteamid]
@@ -139,7 +139,7 @@ export async function clearAnswers(db: DBClient, discussionId: number, userSteam
 
 export async function insertAnswerText(db: DBClient, discussionId: number, userSteamid: string, text: string) {
     await db.execute(`
-        INSERT INTO ${ADMINS_DB}.${TABLE_PREFIX}_discussion_responses 
+        INSERT INTO ${TABLE_PREFIX}_discussion_responses 
         (discussion_id, steamid, text) 
         VALUES (?, ?, ?)`, 
         [discussionId, userSteamid, text]
@@ -148,7 +148,7 @@ export async function insertAnswerText(db: DBClient, discussionId: number, userS
 
 export async function insertAnswerChoice(db: DBClient, discussionId: number, userSteamid: string, optionId: number) {
     await db.execute(`
-        INSERT INTO ${ADMINS_DB}.${TABLE_PREFIX}_discussion_responses 
+        INSERT INTO ${TABLE_PREFIX}_discussion_responses 
         (discussion_id, steamid, choice_id) 
         VALUES (?, ?, ?)`, 
         [discussionId, userSteamid, optionId]
@@ -157,7 +157,7 @@ export async function insertAnswerChoice(db: DBClient, discussionId: number, use
 
 export async function updateDiscussion(db: DBClient, discussionId: number, title: string, description: string | null, closedAt: number | null, type: APIDiscussionType, flags: number) {
     await db.query<ResultSetHeader>(
-        `UPDATE ${ADMINS_DB}.${TABLE_PREFIX}_discussions 
+        `UPDATE ${TABLE_PREFIX}_discussions 
         SET title = ?, description = ?, closed_at = ?, type = ?, flags = ? 
         WHERE id = ?`,
         [ title, description, closedAt, type, flags, discussionId ]
@@ -166,7 +166,7 @@ export async function updateDiscussion(db: DBClient, discussionId: number, title
 
 export async function createDiscussion(db: DBClient, creatorSteamId: string, title: string, description: string | null, closedAt: number | null, type: APIDiscussionType, flags: number = 0): Promise<number> {
     const [r] = await db.query<ResultSetHeader>(`
-        INSERT INTO ${ADMINS_DB}.${TABLE_PREFIX}_discussions 
+        INSERT INTO ${TABLE_PREFIX}_discussions 
         (title, description, creator, closed_at, type, flags) 
         VALUES (?, ?, ?, ?, ?, ?)`,
         [ title, description, creatorSteamId, closedAt, type, flags ]
@@ -176,7 +176,7 @@ export async function createDiscussion(db: DBClient, creatorSteamId: string, tit
 
 export async function clearOptions(db: DBClient, discussionId: Number) {
     await db.query<ResultSetHeader>(
-        `DELETE FROM ${ADMINS_DB}.${TABLE_PREFIX}_discussion_options
+        `DELETE FROM ${TABLE_PREFIX}_discussion_options
         WHERE discussion_id = ?`,
         [ discussionId ]
     )
@@ -185,7 +185,7 @@ export async function clearOptions(db: DBClient, discussionId: Number) {
 
 export async function insertOption(db: DBClient, discussionId: number, label: string): Promise<number> {
     const [r] = await db.query<ResultSetHeader>(`
-        INSERT INTO ${ADMINS_DB}.${TABLE_PREFIX}_discussion_options 
+        INSERT INTO ${TABLE_PREFIX}_discussion_options 
         (discussion_id, label)
         VALUES (?, ?)`,
         [ discussionId, label ]
@@ -202,7 +202,7 @@ export async function getComments(db: DBClient, discussionId: number, withCreato
         : ''
     const [rows] = await db.execute<RowDataPacket[]>(`
       SELECT com.id, com.timestamp, com.content${selectName}
-      FROM ${ADMINS_DB}.${TABLE_PREFIX}_discussion_comments com
+      FROM ${TABLE_PREFIX}_discussion_comments com
       ${joinStatement}
       WHERE com.discussion_id = ? `, 
       [ discussionId ]
@@ -212,7 +212,7 @@ export async function getComments(db: DBClient, discussionId: number, withCreato
 
 export async function insertComment(db: DBClient, discussionId: number, creatorSteamId: string, content: string): Promise<number> {
     const [result] = await db.query<ResultSetHeader>(
-      `INSERT INTO ${ADMINS_DB}.${TABLE_PREFIX}_discussion_comments 
+      `INSERT INTO ${TABLE_PREFIX}_discussion_comments 
         (discussion_id, creator, content, timestamp) 
       VALUES 
         (?, ?, ?, UNIX_TIMESTAMP())`,
@@ -224,7 +224,7 @@ export async function insertComment(db: DBClient, discussionId: number, creatorS
 
 // export async function addOrUpdateChoice(db: DBClient, discussionId: number, label: string) {
 //     await db.query<ResultSetHeader>(`
-//         INSERT INTO ${ADMINS_DB}.${TABLE_PREFIX}_discussion_options 
+//         INSERT INTO ${TABLE_PREFIX}_discussion_options 
 //         (discussion_id, label)
 //         VALUES (?, ?) 
 //         ON DUPLICATE KEY UPDATE `

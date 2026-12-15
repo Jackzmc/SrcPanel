@@ -22,7 +22,7 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
   })
   fastify.decorate('users', options.modules.userManager)
   fastify.decorate('authmngr', options.modules.authManager)
-  fastify.decorate('db', options.db.db)
+  fastify.decorate('db', options.db)
   fastify.decorate('steam', options.modules.steam)
   fastify.decorate('servers', options.modules.serverManager)
   fastify.decorate('config', options.modules.configManager)

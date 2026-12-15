@@ -1,6 +1,6 @@
 import { Pool, RowDataPacket } from "mysql2/promise";
 import SteamID from "steamid";
-import { ADMINS_DB, TABLE_PREFIX } from "#/core/database.js";
+import { TABLE_PREFIX } from "#/core/database.js";
 import AuthManager from "../auth/AuthManager.js";
 import { formatPlayer } from "./utils.js";
 import PlayerManager from "./PlayerManager.js";
@@ -41,8 +41,8 @@ export default class PanelPlayer {
                     u.last_join_time as lastJoinDate,
                     (SELECT COUNT(*) FROM notes WHERE SUBSTRING(notes.steamid, 9) = steamid_part) as notesCount,
                     (SELECT COUNT(*) FROM bans WHERE SUBSTRING(bans.steamid, 9) = steamid_part) as bansCount,
-                    (SELECT COUNT(*) FROM \`${ADMINS_DB}\`.sm_admins
-                        WHERE SUBSTRING(\`${ADMINS_DB}\`.sm_admins.identity,9) = steamid_part
+                    (SELECT COUNT(*) FROM sm_admins
+                        WHERE SUBSTRING(sm_admins.identity,9) = steamid_part
                         LIMIT 1
                     ) as isAdmin
                 FROM view_${TABLE_PREFIX}_user u

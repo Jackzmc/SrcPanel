@@ -8,7 +8,7 @@ export interface APINote {
   action?: string[]
 }
 /** @deprecated use APINote */
-export type Note = APINote
+export type APINote = APINote
 export interface NoteUser {
   id: string,
   name?: string,
@@ -19,10 +19,10 @@ export interface NoteUser {
 export interface APINotesResponse {
   totalNotes?: number,
   notesCount?: number,
-  notes: Note[]
+  notes: APINote[]
 }
 export interface APIListUserNotes {
-  notes: Note[]
+  notes: APINote[]
 }
 
 export interface APICreateNoteResponse {

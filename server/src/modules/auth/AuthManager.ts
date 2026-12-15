@@ -17,7 +17,7 @@ import { OauthAuthData } from './OauthProvider.js';
 
 import Logger from '#/util/logger.js'
 import CacheManager from "../../modules/CacheManager.js";
-import { ADMINS_DB, MAIN_DB, TABLE_PREFIX } from "../../core/database.js";
+import { MAIN_DB, TABLE_PREFIX } from "../../core/database.js";
 import { ErrorWithCode } from "../../util/index.js";
 const log = Logger.child({ name: "AuthManager" })
 
@@ -43,8 +43,7 @@ export class UnauthorizedError extends ErrorWithCode {
 
 
 export default class AuthManager {
-    #db: Pool //${ADMINS_DB}
-    #dbna: Pool //left4dead2
+    #db: Pool
     private admins: Record<string, AdminData> = {}
     private groups: Record<number, AdminGroup> = {}
     private apikeysCache: QuickLRU<string, APIKey>
@@ -58,7 +57,7 @@ export default class AuthManager {
 
     #oauthManager: OauthManager
 
-    constructor(adminDatabase: Pool, sessionDatabase: Pool, steam: SteamAPI, configManager: ConfigManager, cacheManager: CacheManager) {
+    constructor(adminDatabase: Pool, steam: SteamAPI, configManager: ConfigManager, cacheManager: CacheManager) {
         if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) {
             log.warn("DEBUG_DISABLE_PERMISSION_SYSTEM set, permissions are ignored")
         }
@@ -69,7 +68,6 @@ export default class AuthManager {
         });
         this.#cache = cacheManager
         this.#db = adminDatabase
-        this.#dbna = sessionDatabase
         this.steam = steam
         this.#config = configManager
         this.#oauthManager = new OauthManager(this, this.#config)
@@ -270,11 +268,11 @@ export default class AuthManager {
         const details = await this.steam.getUserDetails([new SteamID(admin.identity)])
         if(!details) throw new Error("Failed to get user details for " + admin.identity)
         try {
-            await this.#dbna.execute(
+            await this.#db.execute(
                 "INSERT IGNORE INTO panel_user (steamid_part, avatar_hash) VALUES (SUBSTRING(?, 9), ?, ?)", 
                 [admin.identity, details[0].avatarhash]
             )
-            await this.#dbna.execute(
+            await this.#db.execute(
                 "INSERT INTO panel_user_names (steamid_part, name, name_update_time) VALUES (SUBSTRING(?, 9), ?, UNIX_TIMESTAMP())", 
                 [admin.identity, details[0].personaname]
             )
@@ -689,7 +687,7 @@ export default class AuthManager {
 
     public async getSessions(steamid: string): Promise<SessionData[]> {
         // Extract data from session table directly. We store some fields in the session and its serialized as JSON
-        const [sessions] = await this.#dbna.execute<RowDataPacket[]>(`
+        const [sessions] = await this.#db.execute<RowDataPacket[]>(`
             SELECT 
                 session_id AS id, 
                 JSON_UNQUOTE(JSON_EXTRACT(data,'$.ip')) as ip, 
@@ -856,7 +854,7 @@ export default class AuthManager {
      */
     public async getProfileData(steamid2: string): Promise<UserProfileData|null> {
         const [rows] = await this.#db.query<RowDataPacket[]>(
-            `SELECT * FROM ${ADMINS_DB}.panel_user_data 
+            `SELECT * FROM panel_user_data 
             WHERE steamid = ? LIMIT 1`, 
             [ steamid2 ]
         )

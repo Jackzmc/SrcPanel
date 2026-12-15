@@ -1,7 +1,6 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import SteamID from 'steamid';
 import { APIListPlayersResponse, APIUserDetails, PlayerRecentEntry, UserNameEntry, UserProfileData } from '@srcpanel/common/User';
-import { ADMINS_DB, TABLE_PREFIX } from '../../core/database.js';
 import { GUARD_REQUIRE_PLAYER } from '../../guards/users.js';
 import PlayerManager from '../../modules/users/PlayerManager.js';
 
@@ -91,7 +90,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       throw reply.api.errors.noPermission(null, "You can only edit your own profile")
     }
     await fastify.db.query(`
-      INSERT INTO \`${ADMINS_DB}\`.panel_user_data (steamid, birth_date, birth_month) 
+      INSERT INTO panel_user_data (steamid, birth_date, birth_month) 
       VALUES (?, ?, ?) 
       ON DUPLICATE KEY UPDATE birth_date = ?, birth_month = ?`,
       [req.user!.steamid2, req.body.birthDate, req.body.birthMonth, req.body.birthDate, req.body.birthMonth]

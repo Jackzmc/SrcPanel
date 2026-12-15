@@ -1,5 +1,5 @@
-import type { Note } from "@srcpanel/common/Note"
-import { ADMINS_DB, TABLE_PREFIX, type DBClient } from "../../core/database.js"
+import type { APINote } from "@srcpanel/common/Note"
+import { TABLE_PREFIX, type DBClient } from "../../core/database.js"
 import { formatNote } from "./index.js"
 import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import type { APIListNotesQuery } from "@srcpanel/common/notes/schemas"
@@ -7,7 +7,7 @@ import { QueryBuilder } from "../QueryBuilder.js"
 import PlayerManager from "../users/PlayerManager.js"
 import SteamID from "steamid"
 
-export async function getNote(db: DBClient, id: number): Promise<Note | null> {
+export async function getNote(db: DBClient, id: number): Promise<APINote | null> {
     const [notes] = await db.execute<RowDataPacket[]>(
         `SELECT 
             notes.id, 
@@ -29,7 +29,7 @@ export async function getNote(db: DBClient, id: number): Promise<Note | null> {
     return notes.length > 0 ? formatNote(notes[0]) : null
 }
 
-export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit: number = 1000, page: number = 0): Promise<Note[]> {
+export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit: number = 1000, page: number = 0): Promise<APINote[]> {
     const offset = (page - 1) * limit
     const [notes] = await db.execute<RowDataPacket[]>(
         `SELECT 
@@ -42,8 +42,8 @@ export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit
             e.last_name as executor, 
             !b.expired as banned,
             (
-                SELECT COUNT(*) FROM \`${ADMINS_DB}\`.sm_admins 
-                WHERE \`${ADMINS_DB}\`.sm_admins.identity = notes.steamid
+                SELECT COUNT(*) FROM sm_admins 
+                WHERE sm_admins.identity = notes.steamid
             ) as targetIsAdmin
         FROM notes
         LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(notes.steamid, 9)) = u.steamid_part
@@ -73,7 +73,7 @@ export async function getNotes(db: DBClient, options: APIListNotesQuery = {}) {
         .select("u1.last_name", "executor")
         .select("u2.last_name", "user")
         .selectRaw("!bans.expired", "banned")
-        .selectSubQuery(`SELECT COUNT(*) FROM ${ADMINS_DB}.sm_admins WHERE ${ADMINS_DB}.sm_admins.identity = notes.steamid`, "targetIsAdmin")
+        .selectSubQuery(`SELECT COUNT(*) FROM sm_admins WHERE sm_admins.identity = notes.steamid`, "targetIsAdmin")
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(steamid, 9)", "u1", true)
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(markedBy, 9)", "u2", true)
         .leftJoin("bans", "steamid", "=", "notes.steamid", undefined, true)

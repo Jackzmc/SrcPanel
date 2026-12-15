@@ -55,17 +55,17 @@ export async function loadModules(db: Awaited<ReturnType<typeof loadDB>>) {
     const steam = new SteamAPI(cacheManager)
 
     const jobScheduler = new TaskManager({ resolution: 1000 * 60 * 2 }) // Run every 2 minutes
-    const userManager = new UserManager(db.db, steam)
+    const userManager = new UserManager(db, steam)
     const configManager = await ConfigManager.Load(CONFIG_FOLDER)
-    const authManager = new AuthManager(db.admindb, db.db, steam, configManager, cacheManager)
+    const authManager = new AuthManager(db, steam, configManager, cacheManager)
     const serverManager = new ServerManager(steam, DATA_FOLDER, CONFIG_FOLDER)
-    const discussions = new DiscussionManager(db.db, authManager, jobScheduler)
-    const dataManager = DataManager.create(db.db)
-    const playerManager = await PlayerManager.create(db.db, authManager)
-    const bansManager = new BansManager(db.db, playerManager, authManager)
+    const discussions = new DiscussionManager(db, authManager, jobScheduler)
+    const dataManager = DataManager.create(db)
+    const playerManager = await PlayerManager.create(db, authManager)
+    const bansManager = new BansManager(db, playerManager, authManager)
 
     const [ logsManager ] = await Promise.all([
-        await LogsManager.create(db.db, cacheManager),
+        await LogsManager.create(db, cacheManager),
         authManager.Init(),
         serverManager.Load(),
     ])

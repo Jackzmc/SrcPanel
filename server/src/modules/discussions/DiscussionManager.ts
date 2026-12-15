@@ -3,7 +3,7 @@ import { Pool, RowDataPacket } from 'mysql2/promise';
 import User from "../users/User.js";
 import AuthManager from "../auth/AuthManager.js";
 import { DefinedTask } from "../tasks/Task.js";
-import { ADMINS_DB, doTransaction, TABLE_PREFIX } from "../../core/database.js";
+import { doTransaction, TABLE_PREFIX } from "../../core/database.js";
 import TaskManager from "../tasks/TaskManager.js";
 import Logger, { PinoLogger } from '#/util/logger.js'
 import * as Repo from "./DiscussionRepo.js";
@@ -77,8 +77,8 @@ export default class DiscussionManager {
         // Returns the number of non-archived, non-closed discussions user has responded to
         const [rows] = await this.#db.execute<RowDataPacket[]>(`
             SELECT discussion_id 
-            FROM \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussion_responses r 
-            JOIN \`${ADMINS_DB}\`.${TABLE_PREFIX}_discussions d ON d.id = r.discussion_id 
+            FROM ${TABLE_PREFIX}_discussion_responses r 
+            JOIN ${TABLE_PREFIX}_discussions d ON d.id = r.discussion_id 
             WHERE steamid = ? 
                 AND d.flags & ${APIDiscussionFlags.Archived} = 0 
                 AND UNIX_TIMESTAMP() < d.closed_at 

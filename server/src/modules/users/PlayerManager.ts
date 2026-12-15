@@ -1,7 +1,7 @@
 import { Pool, RowDataPacket } from "mysql2/promise";
 import SteamID from "steamid";
 import UserManager from "./UserManager.js";
-import { ADMINS_DB, TABLE_PREFIX } from "../../core/database.js";
+import { TABLE_PREFIX } from "../../core/database.js";
 import AuthManager from "../auth/AuthManager.js";
 import { formatPlayer } from "./utils.js";
 import PanelPlayer from "./Player.js";
@@ -9,7 +9,6 @@ import LRU from 'quick-lru'
 import TaskManager from "../tasks/TaskManager.js";
 import CacheManager from "../CacheManager.js";
 import Logger from '#/util/logger.js'
-import { This } from "typebox";
 
 const log = Logger.child({ name: "PlayerManager" })
 
@@ -91,8 +90,8 @@ export default class PlayerManager implements IShutdown {
                 last_join_time as last_join_time,
                 (SELECT COUNT(*) FROM notes WHERE SUBSTRING(notes.steamid, 9) = u.steamid_part) as notes_count,
                 (SELECT COUNT(*) FROM bans WHERE SUBSTRING(bans.steamid, 9) = u.steamid_part) as bans_count,
-                (SELECT COUNT(*) FROM ${ADMINS_DB}.sm_admins
-                    WHERE SUBSTRING(${ADMINS_DB}.sm_admins.identity,9) = u.steamid_part
+                (SELECT COUNT(*) FROM sm_admins
+                    WHERE SUBSTRING(sm_admins.identity,9) = u.steamid_part
                 ) as is_admin
             FROM view_${TABLE_PREFIX}_user u
             WHERE steamid_part = SUBSTRING(:query, 9) 
@@ -132,8 +131,8 @@ export default class PlayerManager implements IShutdown {
                 server,
                 (SELECT COUNT(*) FROM notes WHERE notes.steamid = client) as notes_count,
                 (SELECT COUNT(*) FROM bans WHERE bans.steamid = client) as bans_count,
-                (SELECT COUNT(*) FROM \`${ADMINS_DB}\`.sm_admins
-                    WHERE SUBSTRING(\`${ADMINS_DB}\`.sm_admins.identity,9) = SUBSTRING(client, 9)
+                (SELECT COUNT(*) FROM sm_admins
+                    WHERE SUBSTRING(sm_admins.identity,9) = SUBSTRING(client, 9)
                     LIMIT 1
                 ) as is_admin
             FROM activity_log l
