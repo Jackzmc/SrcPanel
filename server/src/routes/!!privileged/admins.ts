@@ -12,8 +12,8 @@ import type { APIErrorResponse } from '@srcpanel/common/schemas/api'
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
   fastify.get('/', async (req, res) => {
-    const admins = fastify.authmngr.getAdmins()
-      .sort((a: AdminData | ReadableAdminData, b: AdminData | ReadableAdminData) => {
+    const admins = fastify.authmngr.getAdmins(true)
+      .sort((a: ReadableAdminData, b: ReadableAdminData) => {
         const diff = b.permissions.immunityLevel - a.permissions.immunityLevel
         if (diff != 0) return diff
         return a.id - b.id

@@ -43,16 +43,17 @@ export class UnauthorizedError extends ErrorWithCode {
     }
 }
 
-// TODO: steamid2 -> SteamID
 export default class AuthManager {
     #db: Pool
-    // TODO: use Map<> instead, and store admin Id as key?
-    // I don't want to touch this code yet
-    private admins: Record<string, AdminData> = {}
-    private groups: Record<number, AdminGroup> = {}
-    private steam: SteamAPI
+    #admins: Map<number, AdminData> = new Map()
+    #adminIdMap: Map<SteamID, number> = new Map()
+    #groups: Map<number, AdminGroup> = new Map()
+
+    #steam: SteamAPI
     #config: ConfigManager
     #cache: CacheManager
+
+    // TODO: providers need own manager
     // Caches the resolved name of a ban source such as discord:DISCORD_ID
     private providerNameCache: Map<string, string>
 
@@ -68,7 +69,7 @@ export default class AuthManager {
         this.providerNameCache = new Map()
         this.#cache = cacheManager
         this.#db = db
-        this.steam = steam
+        this.#steam = steam
         this.#config = configManager
         this.#oauthManager = new OauthManager(this, this.#config)
         this.#notifications = new AdminNotifications(this, db)
@@ -77,7 +78,7 @@ export default class AuthManager {
     }
 
     get AdminCount() {
-        return Object.keys(this.admins).length
+        return this.#admins.size
     }
 
     get oauth() {
@@ -103,9 +104,9 @@ export default class AuthManager {
     async #loadCache() {
         try {
             const json = await this.#cache.get<any>("auth.data")
-            this.groups = json.groups
-            this.admins = json.admins
-            for(const admin of Object.values(this.admins)) {
+            this.#groups = json.groups
+            this.#admins = json.admins
+            for(const admin of Object.values(this.#admins)) {
                 admin.permissions.codes = new Set(admin.permissions.codes)
             }
             log.info("Cache loaded successfully")
@@ -118,8 +119,8 @@ export default class AuthManager {
         try {
             await this.#cache.set("auth.data", {
                 timestamp_ms: Date.now,
-                admins: this.admins,
-                groups: this.groups
+                admins: this.#admins,
+                groups: this.#groups
             })
         } catch(err: any) {
             log.warn(`Failed to save auth cache (${err.message})`)
@@ -146,8 +147,8 @@ export default class AuthManager {
         await this.refreshAdmins()
         const fetchAdminsTime = Date.now() - startTime
 
-        log.info(`Fetched ${Object.keys(this.admins).length} admins in ${(fetchAdminsTime).toFixed(1)} ms`)
-        log.info(`Fetched ${Object.keys(this.groups).length} groups in ${(fetchGroupsTime).toFixed(1)} ms`)
+        log.info(`Fetched ${this.#admins.size} admins in ${(fetchAdminsTime).toFixed(1)} ms`)
+        log.info(`Fetched ${this.#groups.size} groups in ${(fetchGroupsTime).toFixed(1)} ms`)
         await this.#saveCache()
     }
 
@@ -186,13 +187,23 @@ export default class AuthManager {
         return this.getAdminById(id) != null
     }
 
+    /** gets steamid from steamid2 formatted string
+     * @deprecated use getAdmin2
+     */
     public getAdmin(steamid2: string): AdminData | undefined {
         if(!steamid2) throw new Error("steamid2 is not defined")
-        return this.admins[steamid2.slice(8)]
+        const steamid = new SteamID(steamid2) 
+        return this.getAdmin2(steamid)
+    }
+
+    public getAdmin2(steamid: SteamID): AdminData | undefined {
+        const id = this.#adminIdMap.get(steamid)
+        if(!id) return
+        return this.#admins.get(id)
     }
 
     public getAdminById(id: number): AdminData | undefined {
-        return Object.values(this.admins).find(admin => admin.id === id)
+        return this.#admins.get(id)
     }
 
     /**
@@ -202,7 +213,7 @@ export default class AuthManager {
      */
     public getAdminExport(steamid2: string): ReadableAdminData | null {
         if(!steamid2) throw new Error("steamid2 is not defined")
-        const admin = this.admins[steamid2.slice(8)]
+        const admin = this.getAdmin(steamid2)
         if(!admin) return null
         return {
             id: admin.id,
@@ -243,7 +254,14 @@ export default class AuthManager {
             await tx.execute("DELETE FROM sm_admins_groups WHERE admin_id = ?", [id])
             await tx.execute(`DELETE FROM ${TABLE_PREFIX}_permissions WHERE admin_id = ?`, [id])
         })
-        delete this.admins[admin.identity.slice(8)]
+        this.#admins.delete(id)
+        // Purge steamid from mapping
+        for(const [steamid, _id] of this.#adminIdMap.entries()) {
+            if(id === _id) {
+                this.#adminIdMap.delete(steamid)
+                break
+            }
+        }
     }
 
     /**
@@ -307,7 +325,7 @@ export default class AuthManager {
             
         })
 
-        this.admins[admin.identity.slice(8)] = admin
+        this.#admins[admin.id] = admin
 
         return admin
     }
@@ -320,7 +338,7 @@ export default class AuthManager {
     public async addAdmin(admin: AddAdminOptions): Promise<number> {
         // TODO: Add group support
         if(admin.identity.length < 10) throw new Error("Invalid admin identity")
-        const details = await this.steam.getUserDetails([new SteamID(admin.identity)])
+        const details = await this.#steam.getUserDetails([new SteamID(admin.identity)])
         if(!details) throw new Error("Failed to get user details for " + admin.identity)
 
         try {
@@ -372,7 +390,7 @@ export default class AuthManager {
      * Fetches all game admin groups
      */
     public async refreshGroups() {
-        const groups: Record<number, AdminGroup> = {}
+        const groups: Map<number, AdminGroup> = new Map()
         // Returns right join of sm_group_permissions, will return N permissions with group data for each one
         const [rows] = await this.#db.execute<RowDataPacket[]>(`
             SELECT g.*, gp.code 
@@ -381,8 +399,9 @@ export default class AuthManager {
         )
         // Loop data adding the codes to each one
         for(const row of rows) {
-            if(!groups[row.id]) {
-                groups[row.id] = {
+            let group = groups.get(row.id)
+            if(!group) {
+                group = {
                     parentId: row.parent_id,
                     id: row.id,
                     codes: new Set(),
@@ -393,8 +412,9 @@ export default class AuthManager {
             }
             // May not have any base permissions
             if(row.code) {
-                groups[row.id].codes.add(row.code)
+                group.codes.add(row.code)
             }
+            groups.set(row.id, group)
         }
 
         // Re-iterate, resolving group.parent
@@ -409,7 +429,7 @@ export default class AuthManager {
                 this.#mergeGroup(parent, group)
             }
         }
-        this.groups = groups
+        this.#groups = groups
     }
 
     // Merge parent flags and codes onto group
@@ -449,17 +469,20 @@ export default class AuthManager {
             LEFT JOIN sm_admins_groups sag on a.id = sag.admin_id
             LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(a.identity, 9) = u.steamid_part 
         `)
-        const admins: Record<string, AdminData> = {}
+        const admins: Map<number, AdminData> = new Map()
+        const adminIdMap: Map<SteamID, number> = new Map()
         for(const row of rows) {
-            const accountId = row.identity.slice(8)
+            const steamid = new SteamID(row.identity)
+            let adminId = adminIdMap.get(steamid)
+            let admin = adminId ? admins.get(adminId) : null
             // Create a new admin if we don't
-            if(!admins[accountId]) {
+            if(!admin) {
                 const base = {
                     immunityLevel: row.immunity,
                     flags: row.flags,
                     codes: new Set<UserPrivilegeCode>()
                 }
-                admins[accountId] = {
+                admin = {
                     id: row.id,
                     authtype: row.authtype,
                     identity: row.identity,
@@ -471,20 +494,23 @@ export default class AuthManager {
                     },
                     groups: [],
                 }
+                adminId = row.id
             }
+            assert(adminId != undefined)
 
             // Push the group for this row into the list, ignoring duplicates
-            if(row.group_id && !admins[accountId].groups[row.group_id]) {
-                const group = this.groups[row.group_id]
+            if(row.group_id && !admin.groups[row.group_id]) {
+                const group = this.#groups.get(row.group_id)
                 if(!group) {
                     log.warn(`Admin "${row.id}" has group that does not exist (${row.group_id}), ignoring`)
                 } else {
-                    admins[accountId].groups.push(group)
+                    admin.groups.push(group)
                     // Resolve group permissions
-                    this.#applyGroup(group, admins[accountId])
+                    this.#applyGroup(group, admin)
                 }
             }
-
+            admins.set(adminId, admin)
+            adminIdMap.set(steamid, adminId)
         }
 
 
@@ -498,7 +524,8 @@ export default class AuthManager {
                 admin.permissions.codes.add(perm)
             }
         }
-        this.admins = admins
+        this.#admins = admins
+        this.#adminIdMap = adminIdMap
     }
 
     #applyGroup(group: AdminGroup, admin: AdminData) {
@@ -514,9 +541,11 @@ export default class AuthManager {
      * @param fullAdmin Return as-is admin data
      * @returns 
      */
+    public getAdmins(fullAdmin: false): AdminData[];
+    public getAdmins(fullAdmin: true): ReadableAdminData[];
     public getAdmins(fullAdmin: boolean = false) {
-        if(fullAdmin) return Object.values(this.admins)
-        else return Object.values(this.admins)
+        if(fullAdmin) return [...this.#admins.values()]
+        else return [...this.#admins.values()]
             .map(admin => {
                 return this.getAdminExport(admin.identity)
             }) as ReadableAdminData[]
@@ -526,7 +555,7 @@ export default class AuthManager {
      * List of all resolved admin groups
      */
     get Groups(): AdminGroup[] {
-        return Object.values(this.groups)
+        return [...this.#groups.values()]
     }
 
     get GroupsExport(): ReadableAdminGroup[] {

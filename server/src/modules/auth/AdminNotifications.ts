@@ -1,7 +1,7 @@
 import type { UserNotification, UserNotificationOptions } from "@srcpanel/common/User";
 import type { NotificationCallback } from "./AuthManager.js";
 import type AuthManager from "./AuthManager.js";
-import type SteamID from "steamid";
+import SteamID from "steamid";
 import { doTransaction, TABLE_PREFIX, type DBPool } from "../../core/database.js";
 import type { RowDataPacket } from "mysql2";
 
@@ -80,13 +80,13 @@ export default class AdminNotifications {
     public async notifyAllAdmins(message: string, permission: string | null, options: UserNotificationOptions = {}) {
         // We manually call pool because we are sending many in bulk
         await doTransaction(this.#db, async tx => {
-            for(const admin of Object.values(this.#authMngr.getAdmins())) {
+            for(const admin of this.#authMngr.getAdmins(false)) {
                 if(!permission || this.#authMngr.permissions.hasPermission(admin, permission)) {
                     await tx.execute(
                         `INSERT INTO ${TABLE_PREFIX}_user_notifications (steamid, message, link) VALUES (?, ?, ?)`,
                         [ admin.identity, message, options.link ?? null ]
                     )
-                    this.#notifyNotificationSubscribers(admin.identity, {
+                    this.#notifyNotificationSubscribers(new SteamID(admin.identity), {
                         timestamp: Math.round(Date.now()/1000),
                         message: message,
                         link: options.link,
