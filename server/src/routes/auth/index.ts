@@ -1,5 +1,5 @@
 import type { SessionStore } from '@fastify/session';
-import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
+import { FastifyInstance, FastifyPluginOptions, FastifyRequest, type FastifyReply } from 'fastify';
 import { RowDataPacket } from 'mysql2';
 import type { APIConnections, APISessionList, ProviderConnectionData, SessionData, UserData } from '@srcpanel/common/User';
 import type { UserPrivilegeCode } from '@srcpanel/common/Privileges';
@@ -16,38 +16,21 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         return reply.status(204).send()
     })
 
-    fastify.get('/notifications/sse', async(req, reply) => {
-        
-        reply.raw.writeHead(200, {
-            'Cache-Control': 'no-cache,no-transform',
-            'Content-Type': 'text/event-stream',
-            'Connection': 'keep-alive',
-            'X-Accel-Buffering': 'no'
-        });
-        reply.raw.flushHeaders()
-        reply.raw.write('retry: 10000\n\n')
-        // Send keep alive comments to prevent client from disconnecting
-        const keepAliveTimer = setInterval(() => {
-            reply.raw.write(': keepalive\n\n')
-        }, 1000 * 30)
-
-        function sendSSE(payload: any) {
-            return reply.raw.write(`data: ${JSON.stringify(payload)}\n\n`)
-        }
-
+    fastify.get('/notifications/sse', { sse: "only" }, async(req, reply) => {
         // Send any previous notifications
         const notifications = await req.user!.getNotifications()
         for(const notification of notifications) {
-            sendSSE(notification)
+            await reply.sse.send({ data: notification })
         }
-        
 
-        const unsub = fastify.authmngr.notifications.subscribe(req.user!.steamid, sendSSE)
+        const unsub = fastify.authmngr.notifications.subscribe(req.user!.steamid, async (notification) => {
+            await reply.sse.send({ data: notification})
+        })
 
-        reply.raw.on("close", () => {
-            clearInterval(keepAliveTimer)
+        reply.sse.onClose(() => {
             unsub()
         })
+
     })
 
     fastify.get('/profile', async(req, reply): Promise<UserData<UserPrivilegeCode[]>> => {

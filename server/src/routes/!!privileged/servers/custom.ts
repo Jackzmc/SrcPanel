@@ -37,25 +37,17 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     8. done
     
     */
-    fastify.get('/create', async(req, reply) => {
-        reply.raw.writeHead(200, {
-            'Cache-Control': 'no-cache,no-transform',
-            'Content-Type': 'text/event-stream',
-            'Connection': 'keep-alive',
-            'X-Accel-Buffering': 'no'
-        });
-        function send(msg: object, eventName?: string) {
-            if(eventName) reply.raw.write(`event: ${eventName}\n\n`)
-            reply.raw.write(`data: ${JSON.stringify(msg)}\n\n`)
+    fastify.get('/create', { sse: "only" }, async(req, reply) => {
+       async function send(msg: object, eventName?: string) {
+            if(eventName) reply.sse.send({ event: eventName, data: {} })
+            reply.sse.send({ data: msg })
         }
-        reply.raw.flushHeaders()
-        reply.raw.write('retry: 5000\n\n')
 
         const group = fastify.servers.getGroup("l4d2-custom") as CustomServerGroup
         const builder = new CustomServerBuilder(fastify.steam, group)
         builder.SetEventCallback((e,m,d) => onEvent(e,m,d as any))
-        function onEvent(eventId: string, msg?: string, progress?: { current: number, total: number }) {
-            send({
+        async function onEvent(eventId: string, msg?: string, progress?: { current: number, total: number }) {
+            await send({
                 event: eventId,
                 msg,
                 progress
@@ -77,7 +69,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         }, {
             steamid2: req.user!.steamid2,
         })
-            send({
+            await send({
                 server: {
                     id: server.ContainerInstance.ContainerId,
                     name: server.name,
@@ -88,13 +80,11 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
                     type: server.game,
                 }
             })
-            reply.raw.end()
         } catch(err) {
-            send({
+            await send({
                 event: "ERROR",
                 msg: err.message
             })
         }
-        reply.hijack()
     })
 }

@@ -110,25 +110,18 @@ interface SearchRawResult extends RowDataPacket {
 }
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
-    fastify.get('/', { config: { rateLimit: { max: 3, timeWindow: 1000 } } }, async(req: FastifyRequest<{Querystring: { q: string }}>, reply) => {
+    fastify.get('/', { sse: "only", config: { rateLimit: { max: 3, timeWindow: 1000 } } }, async(req: FastifyRequest<{Querystring: { q: string }}>, reply) => {
         const time = performance.now()
 
-        reply.raw.writeHead(200, {
-            'Cache-Control': 'no-cache,no-transform',
-            'Content-Type': 'text/event-stream',
-            'Connection': 'keep-alive',
-            'X-Accel-Buffering': 'no'
-        });
-        reply.raw.flushHeaders()
-        reply.hijack()
         const abort = new AbortController()
-        req.raw.on("close", () => {
+
+        reply.sse.onClose(() => {
             abort.abort("socket closed")
         })
 
 
-        function sendSSE(payload: any) {
-            return reply.raw.write(`data: ${JSON.stringify(payload)}\n\n`)
+        async function sendSSE(payload: any) {
+            return reply.sse.send({ data: payload })
         }
 
         const query = `%${req.query.q}%`
@@ -136,7 +129,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
         const mainQueryTime = performance.now()
 
-        sendSSE({ results: rows, timeTaken: mainQueryTime - time } as APISearchPartialResults )
+        await sendSSE({ results: rows, timeTaken: mainQueryTime - time } as APISearchPartialResults )
 
         const limit = pLimit(SEARCH_MAX_INNER_RESOLVE_CONCURRENT)
 
@@ -146,7 +139,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
                 abort.signal.throwIfAborted()
                 try {
                     const data = await getFullResult(result)
-                    sendSSE({ type: result.type, id: result.id, data: data, timeTaken: performance.now() - mainQueryTime } as APISearchDetailResult<object>)
+                    await sendSSE({ type: result.type, id: result.id, data: data, timeTaken: performance.now() - mainQueryTime } as APISearchDetailResult<object>)
                 } catch(error) {
                     fastify.log.error({ error }, "search getFullResult error")
                     return { error }
@@ -156,9 +149,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
         await Promise.allSettled(detailQueries)
 
-        sendSSE({ done: true })
-
-        return reply.status(204)
+        await sendSSE({ done: true })
     })
 
     async function getFullResult<T>(result: SearchRawResult): Promise<T | null> {

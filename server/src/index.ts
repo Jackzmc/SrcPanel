@@ -21,6 +21,7 @@ import User from './modules/users/User.js';
 import ConfigManager from './modules/ConfigManager.js';
 
 import FastifyHelmet from '@fastify/helmet'
+import { fastifySSE } from '@fastify/sse'
 import DiscussionManager from './modules/discussions/DiscussionManager.js';
 import TaskManager from './modules/tasks/TaskManager.js'
 import CacheManager from './modules/CacheManager.js'
@@ -142,6 +143,7 @@ await app.register(FastifyHelmet, {
 await app.register(FastifyEtag)
 await app.register(fastifyWebsocket)
 await app.register(fastifyUrlData)
+await app.register(fastifySSE)
 import internalMetrics from './hooks/metrics.js'
 import { METRIC_STARTUP_TIME } from './modules/metrics/prometheus.js'
 import { loadBots } from './modules/bots/index.js'
