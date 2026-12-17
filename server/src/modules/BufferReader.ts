@@ -1,3 +1,6 @@
+import Logger from '#/util/logger.js'
+const log = Logger.child({ name: "BufferReader" })
+
 export default class BufferReader {
   #buffer: Buffer;
   #offset: number;
@@ -96,9 +99,8 @@ export default class BufferReader {
     while (this.#offset < this.#length - 1) {
       const length = this.readShort();
       if (length <= 0) {
-        console.debug(
-          "discarding entire packet, bad record length\n",
-          "0x" + this.#buffer.toString("hex"),
+        log.warn(
+          "discarding entire packet, bad record length\n" + "0x" + this.#buffer.toString("hex"),
         );
         return null;
       }

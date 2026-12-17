@@ -1,11 +1,14 @@
+import Logger, { type PinoLogger } from "../../../util/logger.js";
 import Server from "../Server.js";
 
 export default abstract class Feature {
     _name: string
     _server: Server
+    _log: PinoLogger
     constructor(name: string, server: Server) {
         this._name = name
         this._server = server
+        this._log = Logger.child({ name: `Server/${server.id}/${name}`})
     }
 
     /**
@@ -19,7 +22,7 @@ export default abstract class Feature {
      * @readonly
      * @memberof Feature
      */
-    get Name() {
+    get name() {
         return this._name
     }
 

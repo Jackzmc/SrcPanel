@@ -209,7 +209,6 @@ export default class SteamAPI {
         // Don't waste a fetch if all items are in the cache
         if(index > 0) {
             // Don't waste a fetch if all items are in the cache
-            // console.log(`itemcount=${fileids.length}&${params.toString()}`)
             const response = await fetch('https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/', {
                 method: 'POST',
                 headers: {

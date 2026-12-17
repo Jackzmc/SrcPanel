@@ -550,7 +550,6 @@ export default abstract class Server implements IAction {
     data: ServerStatusData | null = null,
     source: ServerStatusSource,
   ) {
-    // console.log(this.id, source, data)
     this._status.data = data;
     this._status.source = source;
     this._status.lastStatusTime = Date.now() / 1000;

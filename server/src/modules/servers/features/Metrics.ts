@@ -33,11 +33,8 @@ export default class MetricsFeature extends Feature {
 
     #metric: NamespacedMetric
     
-    #log: PinoLogger
-
     constructor(server: Server) {
         super("Metrics", server)
-        this.#log = Logger.child({ name: `Servers/${server.name}/Metrics`})
         this.#metric = new NamespacedMetric(`servers`, { 
           server_id: server.id, 
           game: server.game 
@@ -125,7 +122,7 @@ export default class MetricsFeature extends Feature {
           try {
             this.#parseDockerStats(data.toString())
           } catch(err) {
-            this.#log.error({ err }, "failed to parse docker stats")
+            this._log.error({ err }, "failed to parse docker stats")
           }
         })
       }

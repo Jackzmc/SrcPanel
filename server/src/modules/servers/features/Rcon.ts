@@ -12,7 +12,7 @@ export default class RconFeature extends Feature implements IAction {
 
     #options: RconOptions
     constructor(server: Server, options: RconOptions) {
-        super("Rcon", server)
+      super("Rcon", server)
     }
 
     get available() {
@@ -26,16 +26,16 @@ export default class RconFeature extends Feature implements IAction {
     async init() {
         const pass = this.#options.password
         if(!pass) {
-            console.warn(`[Server/${this._server.id}] No rcon password provided or found`)
+            this._log.warn(`No rcon password provided or found`)
             this.#available = false
         }
         this.#client = new Rcon(this.#options)
         try {
             await this.#client.connect()
-            console.log(`[Server/${this._server.id}] Initial RCON connection successful`)
+            this._log.info(`Initial RCON connection successful`)
             this.#available = true
         } catch(err) {
-            console.warn(`[Server/${this._server.id}] Initial RCON connection failed:`, err.message)
+            this._log.warn(`Initial RCON connection failed:`, err.message)
             this.#available = false
         }
     }
@@ -52,7 +52,7 @@ export default class RconFeature extends Feature implements IAction {
           this.#connected = true
           return true
         } catch(err) {
-          console.warn(`[Server/${this._server.id}] Rcon connection failed:`, err.message)
+          this._log.warn(`Rcon connection failed:`, err.message)
           this.#connected = false
           return false
         }

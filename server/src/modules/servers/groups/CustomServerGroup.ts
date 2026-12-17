@@ -6,6 +6,7 @@ import User from '../../users/User.js';
 import { DockerGroupConfig } from "./index.js";
 import BaseDynamicServerGroup from './BaseDynamicGroup.js';
 
+import Logger, { type PinoLogger } from '#/util/logger.js'
 
 export interface DynamicGroupServerTemplate {
     name?: string,
@@ -27,8 +28,10 @@ const MAX_EMPTY_AUTO_SHUTDOWN_TIME = 1000 * 60 * 24
 const CHECK_SERVER_INTERVAL = 1000 * 60 * 5
 
 export class CustomServerGroup extends BaseDynamicServerGroup {
+    #log: PinoLogger
     constructor(dynamicManager: DynamicServerManager, group: DockerGroupConfig, template: DockerTemplateContainer, actions: ServerAction[] = []) {
         super("custom", dynamicManager, group, template, actions)
+        this.#log = Logger.child({ name: `CustomServerGroup/${group.id}` })
         this.#checkServers()
         setInterval(() => this.#checkServers(), CHECK_SERVER_INTERVAL)
     }
@@ -74,7 +77,7 @@ export class CustomServerGroup extends BaseDynamicServerGroup {
 
             const _owner = labels["panel.owner_steamid2"]
             const name = labels["panel.name"]
-            console.log("registering existing", instance.ContainerId.substring(0, 12), name, labels)
+            this.#log.debug({ id: instance.ContainerId.substring(0, 12), name, labels }, "registering existing")
 
             await this.registerInstance(instance, { name })
             // const state = await instance.state()
