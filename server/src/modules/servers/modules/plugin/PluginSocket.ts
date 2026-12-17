@@ -3,6 +3,7 @@ import { CommandResultType, LiveRecord, LiveRecordCommandResponse, LiveRecordCli
 import Server from '../../Server.js'
 import BufferReader from '../../../BufferReader.js'
 import { METRIC_SERVERS_LIVE_RECORDS_RECV, METRIC_SERVERS_LIVE_RECORDS_SENT } from '../../../metrics/prometheus.js'
+import Logger, { type PinoLogger } from '../../../../util/logger.js'
 
 /** How long to wait in milliseconds for a command response payload to be received */
 const RESPONSE_TIMEOUT_MS = 1000 * 60
@@ -12,7 +13,9 @@ const MIN_REFRESH_TIME_MS = 1000 * 60 * 60
 export default class PluginSocket {
   #socket: Socket
   #server: Server | null = null
-  #id: number = 0
+  #log: PinoLogger
+
+  #cmdId: number = 0
 
   #totalRecordsReceived: number = 0
   #totalRecordsSent: number = 0
@@ -21,6 +24,7 @@ export default class PluginSocket {
   
   constructor(socket: Socket) {
     this.#socket = socket
+    this.setServer(null) // init logger here
   }
 
   static ReadRecordField(reader: BufferReader, type: RecordDataType) {
@@ -211,6 +215,7 @@ export default class PluginSocket {
   
   setServer(server: Server | null) {
     this.#server = server
+    this.#log = server ? Logger.child({ name: `PluginSocket/${server.id}` }) : Logger.child({ name: `PluginSocket`})
   }
 
   /** Called when the plugin on the server connects
@@ -235,7 +240,7 @@ export default class PluginSocket {
     if(record.type === LiveRecordType.CommandResponse) {
       const cb = this.#responseQueue.shift()
       if(cb) cb(record)
-      else console.error("PluginSocket: got command response but no callback is ready")
+      else this.#log.error({ id: record.id }, "unexpected command response")
     } else {
       // Inform the admin panel server of record 
       this.#server?.plugin?.pushRecord(record)
@@ -253,7 +258,7 @@ export default class PluginSocket {
       this.#refreshCheckTimeout = setTimeout(() => {
         // If we have live status, but no game record, send a refresh if we haven't already
         if(this.#server?.plugin?.liveStatus && shouldRefresh) {
-          console.info("[PluginSocket] No game packet, sending a Refresh response")
+          this.#log.debug("no game packet, sending a Refresh response")
           this.send(LiveRecordResponse.Refresh)
         }
       }, 1000)
@@ -283,7 +288,7 @@ export default class PluginSocket {
       // if(type == LiveRecordResponse.Error && arg) length += arg.length
       const writer = BufferReader.new(2)
       writer.writeByte(type)
-      const id = this.#id++
+      const id = this.#cmdId++
       switch(type) {
         case LiveRecordResponse.OK:
           writer.writeByte(arg1 ?? this.#server?.ws.viewers ?? 0)
@@ -306,11 +311,15 @@ export default class PluginSocket {
           writer.writeString(arg1)
           writer.writeString(arg2)
       }
+
+      this.#log.debug({ type, id }, "sent command to socket")
       if(!this.#socket.write(writer.buffer)) return reject(new Error("Failed to write to socket"))
       this.#totalRecordsSent++
       METRIC_SERVERS_LIVE_RECORDS_SENT.inc()
       if(type != LiveRecordResponse.RunCommand) return resolve()
-      // For RunCommand, we wait for a response:
+
+      // Command sent, wait to resolve promise once a command response is received
+
       const rejectTimeout = setTimeout(() => {
         reject(new Error("Response timed out"))
       }, RESPONSE_TIMEOUT_MS)

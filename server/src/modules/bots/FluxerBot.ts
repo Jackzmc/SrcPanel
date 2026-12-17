@@ -50,7 +50,7 @@ export class FluxerBot {
     this.#client.events.Ready(this.#onReady)
   }
 
-  static async create(serverManager: ServerManager, cacheManager: CacheManager, discordToken: string): Promise<FluxerBot> {
+  static async create(serverManager: ServerManager, cacheManager: CacheManager, token: string): Promise<FluxerBot> {
     const client = new Client({
       intents: 0,
       presence: {
@@ -62,7 +62,7 @@ export class FluxerBot {
     })
     const bot = new FluxerBot(client, serverManager, cacheManager)
     await bot.loadCache()
-    await client.login(discordToken)
+    await client.login(token)
     return bot
   }
 
@@ -183,7 +183,7 @@ export class FluxerBot {
           name: server.name ?? server.id,
           type: ChannelType.GuildVoice,
           parentId: this.#category.id,
-        }) as unknown as VoiceChannel /* discord.js type failures */;
+        }) as unknown as VoiceChannel 
         if (!channel) throw new Error("Could not create channel (channel null)")
         log.debug({ id: channel.id, type: channel.type }, 'create channel')
         const invite = await channel.createInvite()
