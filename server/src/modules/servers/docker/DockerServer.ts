@@ -61,11 +61,11 @@ export default class DockerServer extends Server implements IAction {
         break
       }
       case "stop": {
-        await this.stop(false)
+        await this.stop(true)
         break
       }
       case "requestStop": {
-        await this.stop(true)
+        await this.stop(false)
         break
       }
       case "delete":
