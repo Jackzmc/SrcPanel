@@ -2,11 +2,13 @@
 
 #define SM_DATABASE_NAME "srcpanel"
 // Every attempt waits exponentionally longer, up to this value.
-#define MAX_ATTEMPT_TIMEOUT 120.0
+#define MAX_ATTEMPT_TIMEOUT_SEC 120.0
+#define SOCKET_TIMEOUT_DURATION_SEC 90.0
+#define FULL_SYNC_INTERVAL_SEC 60.0
+
+#define PREFIX "[SrcPanel] "
+#define DEFAULT_SERVER_IP "127.0.0.1"
 #define DEFAULT_SERVER_PORT 7888
-#define SOCKET_TIMEOUT_DURATION 90.0
-#define FULL_SYNC_INTERVAL_S 60.0
-#define PREFIX "[AdminPanel] "
 
 // Name of sourcemod database
 // TODO: rename adminpanel, Admin panel -> SrcPanel
@@ -42,7 +44,7 @@ ConVar cvar_debug;
 ConVar cvar_gamemode; char gamemode[32];
 ConVar cvar_difficulty; int gameDifficulty;
 ConVar cvar_maxplayers, cvar_visibleMaxPlayers;
-ConVar cvar_address; char serverIp[32] = "127.0.0.1"; int serverPort = DEFAULT_SERVER_PORT; 
+ConVar cvar_address; char serverIp[32] = DEFAULT_SERVER_IP; int serverPort = DEFAULT_SERVER_PORT; 
 ConVar cvar_authToken; char authToken[256];
 ConVar cvar_hostPort;
 
@@ -139,7 +141,9 @@ public void OnPluginStart() {
 	cvar_authToken.AddChangeHook(OnCvarChanged);
 	cvar_authToken.GetString(authToken, sizeof(authToken));
 
-	cvar_address = CreateConVar("sm_adminpanel_host", "127.0.0.1:7888", "The IP and port to connect to, default is 7888", FCVAR_NONE);
+	char buffer[64];
+	Format(buffer, sizeof(buffer), "%s:%d", DEFAULT_SERVER_IP, DEFAULT_SERVER_PORT);
+	cvar_address = CreateConVar("sm_adminpanel_host", buffer, "The hostname/IP and port to connect to", FCVAR_NONE);
 	cvar_address.AddChangeHook(OnCvarChanged);
 	cvar_address.GetString(serverIp, sizeof(serverIp));
 	OnCvarChanged(cvar_address, "", serverIp);
@@ -193,7 +197,7 @@ public void OnPluginStart() {
 
 	CommandArgRegex = new Regex("(?:[^\\s\"]+|\"[^\"]*\")+", 0);
 
-	CreateTimer(FULL_SYNC_INTERVAL_S, Timer_FullSync, _, TIMER_REPEAT);
+	CreateTimer(FULL_SYNC_INTERVAL_SEC, Timer_FullSync, _, TIMER_REPEAT);
 
 	gameAppId = GetAppData(gameVersion, sizeof(gameVersion));
 }
@@ -348,7 +352,7 @@ void DBCT_CheckUserName(Database db, DBResultSet results, const char[] error, in
 				insertNewName = false;
 			} else {
 				// Name changed, tell admins
-				PrintChatToAdmins("%s \x04\"%N\"\x01 was previously known as \x05\"%s\"\x01", PREFIX, client, prevName);
+				CPrintChatToAdmins("%s {yellow}%N{default} was previously known as {olive}%s", PREFIX, client, prevName);
 			}
 		}
 
@@ -403,7 +407,7 @@ void OnSocketError(Socket socket, int errorType, int errorNumber, int attempt) {
 	if(!socket.Connected) {
 		PrintToServer("%s Lost connection to socket, reconnecting", PREFIX, errorType, errorNumber);
 		float nextAttempt = Exponential(float(attempt) / 2.0) + 2.0;
-		if(nextAttempt > MAX_ATTEMPT_TIMEOUT) nextAttempt = MAX_ATTEMPT_TIMEOUT;
+		if(nextAttempt > MAX_ATTEMPT_TIMEOUT_SEC) nextAttempt = MAX_ATTEMPT_TIMEOUT_SEC;
 		PrintToServer("%s Disconnected, retrying in %.0f seconds", PREFIX, nextAttempt);
 		g_socket.SetArg(attempt + 1);
 		CreateTimer(nextAttempt, Timer_Reconnect);
@@ -507,7 +511,7 @@ void OnSocketReceive(Socket socket, const char[] receiveData, int dataSize, int 
 	if(receiveTimeoutTimer != null) {
 		delete receiveTimeoutTimer;
 	}
-	// receiveTimeoutTimer = CreateTimer(SOCKET_TIMEOUT_DURATION, Timer_Reconnect, 1);
+	// receiveTimeoutTimer = CreateTimer(SOCKET_TIMEOUT_DURATION_SEC, Timer_Reconnect, 1);
 }
 
 void ProcessCommand(int id, const char[] command, const char[] cmdNamespace = "") {
@@ -557,9 +561,11 @@ int ProcessBuiltin(const char[] fullCommand, CommandResultType &type = Result_Bo
 		type = Result_Boolean;
 		int count = GetPlayersOnline();
 		if(count > 0) {
-			Format(output, maxlen, "There are %d players online", count);
-			return 0;
+			type = Result_Error;
+			Format(output, maxlen, "Error: There are %d players online", count);
+			return -1;
 		} else {
+			type = Result_Boolean;
 			RequestFrame(StopServer);
 			return 1;
 		}
@@ -702,7 +708,7 @@ void OnSocketDisconnect(Socket socket, int attempt) {
 	authState = Auth_Inactive;
 	g_socket.SetArg(attempt + 1);
 	float nextAttempt = Exponential(float(attempt) / 2.0) + 2.0;
-	if(nextAttempt > MAX_ATTEMPT_TIMEOUT) nextAttempt = MAX_ATTEMPT_TIMEOUT;
+	if(nextAttempt > MAX_ATTEMPT_TIMEOUT_SEC) nextAttempt = MAX_ATTEMPT_TIMEOUT_SEC;
 	PrintToServer("%s Disconnected, retrying in %.0f seconds", PREFIX, nextAttempt);
 	CreateTimer(nextAttempt, Timer_Reconnect);
 }
@@ -751,7 +757,7 @@ public void SteamWorks_SteamServersDisconnected() {
 
 Action Timer_Reconnect(Handle h, int type) {
 	if(type == 1) {
-		PrintToServer("%s No response after %f seconds, attempting reconnect", PREFIX, SOCKET_TIMEOUT_DURATION);
+		PrintToServer("%s No response after %f seconds, attempting reconnect", PREFIX, SOCKET_TIMEOUT_DURATION_SEC);
 	}
 	ConnectSocket();
 	return Plugin_Continue;
