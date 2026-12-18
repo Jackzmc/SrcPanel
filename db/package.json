@@ -3,5 +3,13 @@
   "type": "module",
   "devDependencies": {
     "dbmate": "^2.37.0"
+  },
+  "scripts": {
+    "env": "pnpm dotenvx run -f ../server/.env -- pnpm run",
+    "init": "pnpm dbmate create",
+    "migrate": "pnpm dbmate --migrations-dir migrations migrate"
+  },
+  "dependencies": {
+    "@dotenvx/dotenvx": "^2.38.2"
   }
 }
