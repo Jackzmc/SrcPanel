@@ -8,6 +8,7 @@ import path from 'path';
 import readline from 'readline';
 import { TABLE_PREFIX } from '../../core/database.js';
 import { getPanelBranchVersion } from '../../util/version.js';
+import { SemVer } from 'semver';
 
 async function loadSentiments(configFolder: string) {
   try {
@@ -31,7 +32,11 @@ async function loadSentiments(configFolder: string) {
   }
 }
 
+
+
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
+  const { full: FULL_VERSIONS, reduced: REDUCED_VERISONS } = await getVersions(fastify)
+
   const sentiment = new Sentiment();
   const analyzeOptions = {
     extras: await loadSentiments(fastify.paths.config)
@@ -113,22 +118,43 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     const mem = process.memoryUsage()
     const memoryPercentage = parseFloat((mem.heapUsed / mem.heapTotal).toFixed(2))
 
-    const versions: Record<string, string> = {
-      srcpanel: await getPanelBranchVersion(),
-    }
-
-    // Only show when authenticated
-    if(req.user) {
-      versions.fastify = fastify.version
-      versions.node = process.versions.node
-    }
-
     return {
       uptime: process.uptime(),
       pid: process.pid,
-      versions,
+      versions: req.user ? FULL_VERSIONS : REDUCED_VERISONS,
       memoryPercentage
     }
   })
 
+
 }
+
+async function getVersions(fastify: FastifyInstance) {
+    const panelVersion = await getPanelBranchVersion()
+    const base = {
+      fastify: fastify.version,
+      node: process.versions.node,
+    }
+
+    const full = {
+      ...base,
+      panel: panelVersion
+    }
+
+    const reduced = {
+      ...reduceVersions(base),
+      panel: panelVersion
+    }
+    return { full, reduced }
+}
+
+function reduceVersions(versions: Record<string, string>): Record<string, string> {
+  const output = {}
+  for(const [key, version] of Object.entries(versions)) {
+    const semver = new SemVer(version)
+    output[key] = semver.major.toString()
+  }
+  return output
+}
+
+

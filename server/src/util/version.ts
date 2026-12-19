@@ -33,4 +33,3 @@ export async function getPanelVersion(): Promise<string | null> {
 }
 
 export const USER_AGENT = `SrcPanel/${(await getPanelVersion()) ?? '2'} (+${GIT_REPO})`
-
