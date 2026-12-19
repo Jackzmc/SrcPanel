@@ -119,11 +119,13 @@ export default class MetricsFeature extends Feature {
       if(this.#dockerServer) {
         const stream = await this.#dockerServer.ContainerInstance.Container.stats({ stream: true})
         stream.on("data", (data) => {
-          try {
-            this.#parseDockerStats(data.toString())
-          } catch(err) {
-            this._log.error({ err }, "failed to parse docker stats")
-            this._log.debug({ data: data.toString() }, "data")
+          // Multiple lines of data can come at once
+          for(const line of data.split("\n")) {
+            try {
+              this.#parseDockerStats(line)
+            } catch(err) {
+              this._log.error({ err }, "failed to parse docker stats")
+            }
           }
         })
       }
