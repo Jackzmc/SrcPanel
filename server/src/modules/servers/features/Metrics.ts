@@ -120,11 +120,12 @@ export default class MetricsFeature extends Feature {
         const stream = await this.#dockerServer.ContainerInstance.Container.stats({ stream: true })
         stream.on("data", (data) => {
           // Multiple lines of data can come at once
+          // There is always a \n at the very end
           for(const line of data.toString().split("\n")) {
+            if(line == "") break // ignore ending newline
             try {
               this.#parseDockerStats(line)
             } catch(err) {
-              this._log.debug({ line }, "line")
               this._log.error({ err: err.message }, "failed to parse docker stats")
             }
           }
