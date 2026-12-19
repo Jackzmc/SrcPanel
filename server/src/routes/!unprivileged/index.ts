@@ -110,15 +110,24 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
   })
 
   fastify.get('/health', { logLevel: "warn" }, async (req, reply) => {
+    const mem = process.memoryUsage()
+    const memoryPercentage = parseFloat((mem.heapUsed / mem.heapTotal).toFixed(2))
+
+    const versions: Record<string, string> = {
+      srcpanel: await getPanelBranchVersion(),
+    }
+
+    // Only show when authenticated
+    if(req.user) {
+      versions.fastify = fastify.version
+      versions.node = process.versions.node
+    }
+
     return {
       uptime: process.uptime(),
       pid: process.pid,
-      versions: {
-        srcpanel: await getPanelBranchVersion(),
-        fastify: fastify.version,
-        node: process.versions.node,
-      },
-      memoryPercentage: process.memoryUsage().heapUsed / process.memoryUsage().heapTotal,
+      versions,
+      memoryPercentage
     }
   })
 
