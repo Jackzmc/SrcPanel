@@ -117,10 +117,10 @@ export default class MetricsFeature extends Feature {
     async init() {
       if(!this.available) return
       if(this.#dockerServer) {
-        const stream = await this.#dockerServer.ContainerInstance.Container.stats({ stream: true})
+        const stream = await this.#dockerServer.ContainerInstance.Container.stats({ stream: true })
         stream.on("data", (data) => {
           // Multiple lines of data can come at once
-          for(const line of data.split("\n")) {
+          for(const line of data.toString().split("\n")) {
             try {
               this.#parseDockerStats(line)
             } catch(err) {
