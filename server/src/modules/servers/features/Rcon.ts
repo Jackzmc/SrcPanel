@@ -46,7 +46,7 @@ export default class RconFeature extends Feature implements IAction {
      */
     async reconnect(): Promise<boolean> {
       if(!this.#client) return false
-      if(!this.#client.authenticated) {
+      if(!this.#client.connected) {
         try {
           await this.#client.connect()
           this.#connected = true

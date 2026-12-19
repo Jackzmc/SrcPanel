@@ -34,12 +34,12 @@
         "./Stats": "./dist/types/Stats.js",
         "./User": "./dist/types/User.js",
         "./schemas/api": "./dist/schemas/api.js",
-        "./schemas": "./dist/schemas/index.js" 
+        "./schemas": "./dist/schemas/index.js"
     },
     "devDependencies": {
         "typescript": "^7.0.2"
     },
     "dependencies": {
-        "typebox": "^1.4.3"
+        "typebox": "^1.4.10"
     }
 }
