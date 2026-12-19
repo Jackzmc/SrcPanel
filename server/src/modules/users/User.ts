@@ -5,6 +5,7 @@ import { FastifyInstance } from 'fastify';
 import UserManager from './UserManager.js';
 import SteamID from 'steamid';
 import AdminPermissions from '../auth/AdminPermissions.js';
+import type { CoreModules } from '../../core/index.js';
 
 export interface LogProperties {
     targetUser?: string,
@@ -33,14 +34,23 @@ export default class User {
     #adminData?: AdminData
     #providers?: UserOauthProviders = undefined
     #name?: string = undefined
-    #fastify: FastifyInstance
+    #steamid: SteamID
+    #core: CoreModules['modules']
 
-    public steamid2: string
+    constructor(managers: CoreModules['modules'], steamid: SteamID, adminData?: AdminData) {
+        this.#core = managers
+        this.#steamid = steamid
+        this.#adminData = adminData
+    }
 
-    constructor(fastify: FastifyInstance, steamid2: string) {
-        this.#fastify = fastify
-        this.steamid2 = steamid2
-        this.#adminData = fastify.authmngr.getAdmin(steamid2)
+    /**
+     * Creates a new user instance, fetching admin data automatically
+     * @param managers 
+     * @param steamid 
+     */
+    static create(managers: CoreModules['modules'], steamid: SteamID) {
+        const adminData = managers.authManager.getAdmin2(steamid)
+        return new User(managers, steamid, adminData)
     }
     
     /**
@@ -49,14 +59,17 @@ export default class User {
      */
     public async name() {
         if(this.#name) return this.#name
-        const user = await UserManager.instance.fetchUser(new SteamID(this.steamid2))
+        const user = await this.#core.userManager.fetchUser(new SteamID(this.steamid2))
         if(!user) return null
         this.#name = user.name
         return this.#name
     }
 
     get steamid(): SteamID {
-        return new SteamID(this.steamid2)
+        return this.#steamid
+    }
+    get steamid2(): string {
+        return this.#steamid.getSteam2RenderedID()
     }
 
     /**
@@ -130,7 +143,7 @@ export default class User {
      * @param options
      */
     async notify(message: string, options: UserNotificationOptions = {}) {
-        await this.#fastify.authmngr.notifications.addForUser(this.steamid, message, options)
+        await this.#core.authManager.notifications.addForUser(this.steamid, message, options)
     }
 
     /**
@@ -138,15 +151,15 @@ export default class User {
      * @returns 
      */
     async getNotifications(): Promise<UserNotification[]> {
-        return await this.#fastify.authmngr.notifications.getForUser(this.steamid)
+        return await this.#core.authManager.notifications.getForUser(this.steamid)
     }
 
     async clearNotifications(): Promise<void> {
-        await this.#fastify.authmngr.notifications.clearForUser(this.steamid)
+        await this.#core.authManager.notifications.clearForUser(this.steamid)
     }
 
     async getOpenDiscussionsCount(): Promise<number> {
-        const count = await this.#fastify.managers.discussions.getUnrespondedCount(this.steamid2)
+        const count = await this.#core.discussions.getUnrespondedCount(this.steamid2)
         return count
     }
 
@@ -214,13 +227,13 @@ export default class User {
         let user: User|null = null
         if(targetUser != null) {
             if(targetUser instanceof User) user = targetUser
-            else user = new User(this.#fastify, targetUser) 
+            else user = User.create(this.#core, new SteamID(targetUser)) 
         }
-        return await this.#fastify.logs.logWeb(this, user, message, payload)
+        return await this.#core.logsManager.logWeb(this, user, message, payload)
     }
 
     async removeProvider(provider: OauthProviderId) {
-        return await this.#fastify.authmngr.oauth.removeUserProvider(this.steamid, provider)
+        return await this.#core.authManager.oauth.removeUserProvider(this.steamid, provider)
     }
 
     async getProvider(provider: OauthProviderId) {
@@ -232,7 +245,7 @@ export default class User {
      * Updates cached list of providers
      */
     async updateProviders() {
-        this.#providers = await this.#fastify.authmngr.oauth.updateUserProviders(this.steamid)
+        this.#providers = await this.#core.authManager.oauth.updateUserProviders(this.steamid)
         return this.#providers
     }
 
@@ -240,7 +253,7 @@ export default class User {
      * Fetches cached list of providers
      */
     async getProviders() {
-        this.#providers = await this.#fastify.authmngr.oauth.getUserProviders(this.steamid)
+        this.#providers = await this.#core.authManager.oauth.getUserProviders(this.steamid)
     }
     
 
@@ -249,7 +262,7 @@ export default class User {
      * @returns 
      */
     async getSessions() {
-        return await this.#fastify.authmngr.getSessions(this.steamid)
+        return await this.#core.authManager.getSessions(this.steamid)
     }
 
     /**
@@ -257,11 +270,11 @@ export default class User {
      * @returns 
      */
     async getApiKey() {
-        return this.#fastify.authmngr.apikeys.getForUser(this.steamid)
+        return this.#core.authManager.apikeys.getForUser(this.steamid)
     }
 
     async regenerateApiKey() {
-        return this.#fastify.authmngr.apikeys.create(this.steamid)
+        return this.#core.authManager.apikeys.create(this.steamid)
     }
 
     equals(id: string) {

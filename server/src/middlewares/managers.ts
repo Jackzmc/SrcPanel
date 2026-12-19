@@ -7,6 +7,7 @@ import * as Sentry from '@sentry/node'
 import { CACHE_FOLDER, CONFIG_FOLDER, CoreModules, DATA_FOLDER } from '../core/index.js';
 import { registerPlugin } from '../modules/metrics/prometheus.js';
 import { generateResponseAPI } from './api.js';
+import SteamID from 'steamid';
 
 
 
@@ -22,7 +23,6 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
   })
   fastify.decorate('users', options.modules.userManager)
   fastify.decorate('authmngr', options.modules.authManager)
-  fastify.decorate('db', options.db)
   fastify.decorate('steam', options.modules.steam)
   fastify.decorate('servers', options.modules.serverManager)
   fastify.decorate('config', options.modules.configManager)
@@ -34,6 +34,10 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
   fastify.decorate('data', options.modules.dataManager)
   fastify.decorate('logs', options.modules.logsManager)
 
+  fastify.decorate('db', options.db)
+  fastify.decorate('core', options.modules)
+
+
   fastify.decorateRequest("user")
   fastify.decorateReply("api")
 
@@ -43,7 +47,7 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
         await req.session.destroy()
         throw reply.api.errors.notLoggedIn("SESSION_EXPIRED", `Session has expired (target:${SESSION_VERSION}, cur:${req.session.version})`)
       }
-      req.user = new User(fastify, req.session.user.steamid)
+      req.user = User.create(fastify.core, new SteamID(req.session.user.steamid))
     } else if (req.headers['x-apikey'] || req.headers['authorization']) {
       let token: string;
       if (typeof req.headers['authorization'] === 'string') {
@@ -58,7 +62,7 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
 
       const apikey = await fastify.authmngr.apikeys.get(token)
       if (apikey) {
-        req.user = new User(fastify, apikey.steamid)
+        req.user = User.create(fastify.core, new SteamID(apikey.steamid))
       }
     }
 

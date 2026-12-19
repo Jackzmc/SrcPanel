@@ -30,7 +30,7 @@ import MiddleManager from './middlewares/managers.js'
 import { ErrorWithCode, LISTEN_HOST, LISTEN_PORT, sleep } from './util/index.js'
 import { DataManagerInstance } from './modules/DataManager.js'
 import { getGlobalWriter, sendMetric } from './modules/metrics/influx.js'
-import init, { onCoreShutdown } from './core/index.js'
+import init, { onCoreShutdown, type CoreModules } from './core/index.js'
 import { TypeBoxTypeProvider } from '@fastify/type-provider-typebox'
 
 import './sentry.js'
@@ -101,7 +101,9 @@ async function onSignal(signal: NodeJS.Signals) {
 
 declare module 'fastify' {
   export interface FastifyInstance {
-    db: Pool;
+    db: CoreModules['db'];
+    core: CoreModules['modules'];
+
     data: DataManagerInstance,
     steam: SteamAPI,
     authmngr: AuthManager,
