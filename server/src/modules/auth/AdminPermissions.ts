@@ -18,17 +18,15 @@ export default class AdminPermissions {
     }
 
     /**
-     * Get permissions for a user by admin id or SteamID
+     * Fetches panel permissions for a user by admin id or SteamID
      * @param adminId admin id, or steamid
      * @returns set of privileges, or null if invalid admin 
      */
-    public async get(adminId: number | SteamID): Promise<Set<UserPrivilegeCode> | null> {
+    public async fetchPanelPermissions(adminId: number | SteamID): Promise<Set<UserPrivilegeCode> | null> {
         if(adminId instanceof SteamID) {
-            const admin = this.#authMngr.getAdmin(adminId.getSteam2RenderedID())
+            const admin = this.#authMngr.getAdmin2(adminId)
             if(!admin) return null 
             adminId = admin.id
-        } else if(!this.#authMngr.isAdminId(adminId)) {
-            return null
         }
         const [rows] = await this.#db.execute<RowDataPacket[]>(`
             SELECT code FROM ${TABLE_PREFIX}_permissions 
@@ -57,7 +55,7 @@ export default class AdminPermissions {
      */
     public static isPermissionGranted(matchCode: UserPrivilegeCode, pattern: string) {
         if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) return true
-        log.debug({ matchCode, pattern }, "isPermissionGranted")
+        // log.debug({ matchCode, pattern }, "isPermissionGranted")
         return minimatch(matchCode, pattern)
     }
 

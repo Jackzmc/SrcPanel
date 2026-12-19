@@ -41,6 +41,8 @@ export class UnauthorizedError extends ErrorWithCode {
     }
 }
 
+export const CACHE_VERSION = 1
+
 export default class AuthManager {
     #db: Pool
     #admins: Map<number, AdminData> = new Map()
@@ -94,23 +96,40 @@ export default class AuthManager {
     async #loadCache() {
         try {
             const json = await this.#cache.get<any>("auth.data")
-            this.#groups = json.groups
-            this.#admins = json.admins
-            for(const admin of Object.values(this.#admins)) {
+            if(json.v != CACHE_VERSION) {
+                log.debug( { oldVersion: json.v, latestVersion: CACHE_VERSION }, "ignoring cache, versions mismatch")
+                return
+            }
+
+            for(const [key, data] of json.groups) {
+                this.#groups.set(parseInt(key), data)
+            }
+            for(const [key, data] of json.adminIdMap) {
+                this.#adminIdMap.set(BigInt(key), data)
+            }
+            for(const [key, data] of json.admins) {
+                data.permission.codes = new Set(data.permissions.codes)
+                this.#admins.set(parseInt(key), data)
+            }
+            for(const admin of this.#admins.values()) {
                 admin.permissions.codes = new Set(admin.permissions.codes)
             }
             log.info("Cache loaded successfully")
+            return true
         } catch(err) {
-            log.warn("failed to load cache: " + err)
+            log.warn({ err }, "failed to load cache")
+            return false
         }
     }
 
     async #saveCache() {
         try {
             await this.#cache.set("auth.data", {
-                timestamp_ms: Date.now,
-                admins: this.#admins,
-                groups: this.#groups
+                v: CACHE_VERSION,
+                timestamp_ms: Date.now(),
+                admins: Object.fromEntries(this.#admins.entries()),
+                adminIdMap: Object.fromEntries(this.#adminIdMap.entries()),
+                groups: Object.fromEntries(this.#groups.entries())
             })
         } catch(err: any) {
             log.warn(`Failed to save auth cache (${err.message})`)
@@ -120,9 +139,12 @@ export default class AuthManager {
     async Init() {
         // Load data from cache (possibly stale), but then load the fresh data in the background
         
-        await this.#loadCache()
-        // Don't block server starting when loading fresh data:
-        this.FullRefresh()
+        const cacheResult = await this.#loadCache()
+        const fullRefresh = this.FullRefresh()
+
+        // Don't await if we have cache
+        // But if no cache, we need to block until it's loaded
+        if(!cacheResult) await fullRefresh
     }
 
     async FullRefresh() {
@@ -165,9 +187,12 @@ export default class AuthManager {
     
         return true
     }
-    
+    /** @deprecated use isAdmin2 */
     public isAdmin(steamid2: string): boolean {
         return this.getAdmin(steamid2) != undefined
+    }
+    public isAdmin2(steamid: SteamID): boolean {
+        return this.getAdmin2(steamid) != undefined
     }
 
     /** Determine if an id is a valid admin id */
@@ -185,9 +210,9 @@ export default class AuthManager {
     }
 
     public getAdmin2(steamid: SteamID): AdminData | undefined {
-        const id = this.#adminIdMap.get(steamid.getBigIntID())
-        if(!id) return
-        return this.#admins.get(id)
+        const adminId = this.#adminIdMap.get(steamid.getBigIntID())
+        if(!adminId) return
+        return this.#admins.get(adminId)
     }
 
     public getAdminById(id: number): AdminData | undefined {
@@ -313,7 +338,7 @@ export default class AuthManager {
             
         })
 
-        this.#admins[admin.id] = admin
+        this.#admins.set(admin.id, admin)
 
         return admin
     }
@@ -466,8 +491,8 @@ export default class AuthManager {
             // Create a new admin if we don't
             if(!admin) {
                 const base = {
-                    immunityLevel: row.immunity,
-                    flags: row.flags,
+                    immunityLevel: parseInt(row.immunity) ?? 0,
+                    flags: row.flags ?? "",
                     codes: new Set<UserPrivilegeCode>()
                 }
                 admin = {
@@ -483,6 +508,7 @@ export default class AuthManager {
                     groups: [],
                 }
                 adminId = row.id
+                console.log('add', adminId, admin.identity, admin.name)
             }
             assert(adminId != undefined)
 
@@ -504,10 +530,9 @@ export default class AuthManager {
 
         // Now we finally resolve user permission overrides
         // This is the most time intensive as we are running a query per admin
-        for(const admin of Object.values(admins)) {
-            const permissions = await this.#permissions.get(admin.id)
-            assert(permissions != null, "permissions should exist")
-            if(!permissions) throw new Error("")
+        for(const admin of admins.values()) {
+            const permissions = await this.#permissions.fetchPanelPermissions(admin.id)
+            assert(permissions != null, "permissions should exist") // no perm would be an empty set
             for(const perm of permissions) {
                 admin.permissions.codes.add(perm)
             }
@@ -516,12 +541,13 @@ export default class AuthManager {
         this.#adminIdMap = adminIdMap
     }
 
+    /** Applies a group's values onto an admin */
     #applyGroup(group: AdminGroup, admin: AdminData) {
-        if(group.immunity > admin.permissions.immunityLevel) admin.permissions.immunityLevel = group.immunity
+        admin.permissions.immunityLevel = Math.max(group.immunity, admin.permissions.base.immunityLevel)
         // This merges flags from group to admin (added to set, then converted back to string)
-        admin.permissions.flags = [...this.#mergeToSet(group.flags, admin.permissions.flags)].join("")
+        admin.permissions.flags = [...this.#mergeToSet(group.flags, admin.permissions.base.flags)].join("")
 
-        admin.permissions.codes = this.#mergeToSet(group.codes, admin.permissions.codes)
+        admin.permissions.codes = this.#mergeToSet(group.codes, admin.permissions.base.codes)
     }
 
     /**
