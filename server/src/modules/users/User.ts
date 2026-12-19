@@ -158,6 +158,7 @@ export default class User {
      */
     hasPermission(code: UserPrivilegeCode, ...resourceIds: (string | number | undefined)[]) {
         if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) return true
+        console.log(`isAdmin=${this.isAdmin} adminData.permissions=${this.#adminData?.permissions}`)
         if(!this.isAdmin) return false
         // TODO: Make sure user for 'servers.configs.read' has access to 'servers.configs'? idk verify
         let permCode: string = code
