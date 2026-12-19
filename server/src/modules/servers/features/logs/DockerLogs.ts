@@ -5,13 +5,10 @@ import Stream from 'node:stream'
 
 import stripAnsi from 'strip-ansi';
 import { isDate } from "node:util/types";
-import Logger from '#/util/logger.js'
-import DynamicServerManager from "../../../../modules/servers/docker/DynamicServerManager.js";
-const log = Logger.child({ name: "DockerLogs" })
+import Logger, { type PinoLogger } from '#/util/logger.js'
 
 /** The maximum number of lines to keep buffered */
 const MAX_BUFFER_LINES = 40
-
 
 export default class DockerLogs extends Logs {
   #container: Container
@@ -19,10 +16,12 @@ export default class DockerLogs extends Logs {
   // line buffer
   #line: string = ""
   #reader: NodeJS.ReadableStream | null
+  #log: PinoLogger
 
   constructor(server: Server, container: Container) {
     super(server)
     this.#container = container
+    this.#log = Logger.child({ name: `Server/${server.id}/DockerLogs`})
   }
 
   get available() {
@@ -73,7 +72,7 @@ export default class DockerLogs extends Logs {
 
       this.#reader = reader
     } catch (err) {
-      log.warn(`no more logs will be fetched: failed to create logs reader for for "${this._server.id}":`, err)
+      this.#log.warn({ err }, `no more logs will be fetched: failed to create logs reader`)
       this.#reader = null
       // DynamicServerManager should get notified on docker container 'start' and retrigger this
     }
@@ -89,7 +88,7 @@ export default class DockerLogs extends Logs {
         await this.#createLogsReader()
         return true
       } catch (err) {
-        log.warn(`failed to create missing reader for "${this._server.id}":`, err)
+        this.#log.warn({ err }, `failed to create missing reader`)
       }
     }
     return false

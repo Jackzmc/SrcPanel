@@ -123,6 +123,7 @@ export default class MetricsFeature extends Feature {
             this.#parseDockerStats(data.toString())
           } catch(err) {
             this._log.error({ err }, "failed to parse docker stats")
+            this._log.debug({ data: data.toString() }, "data")
           }
         })
       }
