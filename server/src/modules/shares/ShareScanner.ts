@@ -10,6 +10,8 @@ import TaskManager from '#/modules/tasks/TaskManager.js'
 import EventEmitter from 'node:events'
 import { METRIC_SHARE_SCAN_COUNT } from '#/modules/metrics/prometheus.js'
 
+import ps from 'node:process'
+
 /** Interval that scans are scheduled to run */
 const SCAN_INTERVAL_MINS = 60 // every hr
 /** The time at which an addon is considered stale and is to be re-checked */
@@ -123,7 +125,7 @@ export default class ShareScanner {
 
     /**
      * Attempt to resolve file's info from steam
-     * @param filename 
+     * @param filename a .vpk filename with a workshop id in its filename
      * @returns true if added to queue, false if not valid steam addon
      */
     #resolveSteam(filename: string): boolean {
@@ -148,6 +150,7 @@ export default class ShareScanner {
         this.#scanStart = Date.now()
         const unchecked = await this.#db.getFilenames()
         const dirents = await readdir(this.#share.sourceFolder, { withFileTypes: true })
+        this.#log.debug({ uncheckedCount: unchecked.size, sourceFolder: this.#share.sourceFolder }, "starting scan")
         for(const dirent of dirents) {
             if(!dirent.isFile()) continue
             // Check if has valid ext
@@ -178,7 +181,9 @@ export default class ShareScanner {
         }
 
         // Process all missing steam data
+        this.#log.debug("resolving steam queue")
         await this.#steam.resolveWSQueue()
+        this.#log.debug("marking missing")
         await this.#db.markMissing(unchecked)
 
         // TODO: impl added, changed

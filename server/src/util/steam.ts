@@ -282,7 +282,7 @@ export default class SteamAPI {
 
             // Limit the amount of requests at once
             if(ids.length === 0) break
-            await sleep(5_000)
+            await sleep(10_000)
         }
     }
 

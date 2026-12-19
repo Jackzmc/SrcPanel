@@ -124,7 +124,8 @@ export default class MetricsFeature extends Feature {
             try {
               this.#parseDockerStats(line)
             } catch(err) {
-              this._log.error({ err }, "failed to parse docker stats")
+              this._log.debug({ line }, "line")
+              this._log.error({ err: err.message }, "failed to parse docker stats")
             }
           }
         })

@@ -378,7 +378,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       const share = GUARD_REQUIRE_SHARE.getShare(req)
       const filename = GUARD_REQUIRE_FILENAME.get(req)
 
-      await share.scanner.checkAddon(filename)
+      await share.scanner.checkAddon(filename, true)
       return await reply.send(204)
     }
   )
