@@ -179,23 +179,23 @@ export default class User {
      */
     requirePermission(code: UserPrivilegeCode, options: RequirePermissionOptions = {}): PermissionResult {
         if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) return ["*" as UserPrivilegeCode, true]
-        let permCode: string
+        let permCode: UserPrivilegeCode
         if(options.isCreator != undefined) {
-            permCode = `${code}.others`
-            if(this.hasPermission(permCode as UserPrivilegeCode)) {
-                return [permCode as UserPrivilegeCode, true]
+            permCode = `${code}.others` as UserPrivilegeCode
+            if(this.hasPermission(permCode)) {
+                return [permCode, true]
             }
         } else if(options.resourceId != undefined) {
-            permCode = `${code}.${options.resourceId}`
-            if(this.hasPermission(permCode as UserPrivilegeCode)) {
-                return [permCode as UserPrivilegeCode, true]
+            permCode = `${code}.${options.resourceId}` as UserPrivilegeCode
+            if(this.hasPermission(permCode)) {
+                return [permCode, true]
             }
         } else if(options.resourceIds != undefined) {
             // Filter out undefined:
             const ids = options.resourceIds.filter(r => r).join(".")
-            permCode = `${code}.${ids}`
-            if(this.hasPermission(permCode as UserPrivilegeCode)) {
-                return [permCode as UserPrivilegeCode, true]
+            permCode = `${code}.${ids}` as UserPrivilegeCode
+            if(this.hasPermission(permCode)) {
+                return [permCode, true]
             }
         }
         // TODO: Hoist up to not waste time computing lower?

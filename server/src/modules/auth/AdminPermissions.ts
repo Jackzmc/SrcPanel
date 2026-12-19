@@ -5,6 +5,9 @@ import { minimatch } from "minimatch";
 import { TABLE_PREFIX, type DBPool } from "../../core/database.js";
 import type { RowDataPacket } from "mysql2";
 import SteamID from "steamid";
+import Logger, { type PinoLogger } from "#/util/logger.js";
+
+const log = Logger.child({ name: "AdminPermissions" })
 
 export default class AdminPermissions {
     #authMngr: AuthManager
@@ -54,6 +57,7 @@ export default class AdminPermissions {
      */
     public static isPermissionGranted(matchCode: UserPrivilegeCode, pattern: string) {
         if(process.env.DEBUG_DISABLE_PERMISSION_SYSTEM) return true
+        log.debug({ matchCode, pattern }, "isPermissionGranted")
         return minimatch(matchCode, pattern)
     }
 
