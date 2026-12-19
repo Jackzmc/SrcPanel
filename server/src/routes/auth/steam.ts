@@ -55,7 +55,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         params.append("code", code)
         params.append("message", message)
         params.append("req_id", req.id)
-        return reply.redirect(`${prefix}/error?${params.toString()}`)
+        return reply.redirect(`${prefix}/error?${params.toString()}`, 302)
     })
 
     fastify.route({
