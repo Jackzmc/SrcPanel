@@ -160,29 +160,29 @@ app.setErrorHandler(async (error, request, reply) => {
   // Unfortunately some things throw errors such as rate limits
   let statusCode = 500
   let obj: Record<string, any> = {
-    code: "INTERNAL_SERVER_ERROR",
+    error: "INTERNAL_SERVER_ERROR",
     message: "An unexpected internal error has occurred"
   }
   if(error instanceof ErrorWithCode) {
     statusCode = error.statusCode
     obj = {
-      code: error.code,
+      error: error.code,
       message: error.message,
       ...error.extraFields
     }
   } else if(error instanceof Error) {
-    if('code' in error && typeof error.code === "string") obj.code = error.code
+    if('code' in error && typeof error.code === "string") obj.error = error.code
     if('statusCode' in error && typeof error.statusCode === "number") statusCode = error.statusCode
     obj.message = error.message
   } else if(typeof error == "object" && error) {
-    if('code' in error && typeof error.code === "string") obj.code = error.code
+    if('code' in error && typeof error.code === "string") obj.error = error.code
     if('message' in error && typeof error.message === "string") obj.message = error.message
     if('statusCode' in error && typeof error.statusCode === "number") statusCode = error.statusCode
   } else if(typeof error == "string") {
     obj.message = error
   }
 
-  if(obj.code === "RATE_LIMIT") statusCode = 429
+  if(obj.error === "RATE_LIMIT") statusCode = 429
 
   if(statusCode === 500) {
     Sentry.captureException(error, { 
