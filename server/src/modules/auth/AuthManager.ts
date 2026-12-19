@@ -44,7 +44,8 @@ export class UnauthorizedError extends ErrorWithCode {
 export default class AuthManager {
     #db: Pool
     #admins: Map<number, AdminData> = new Map()
-    #adminIdMap: Map<SteamID, number> = new Map()
+    // SteamID as key doesn't work as it does not compare by value
+    #adminIdMap: Map<BigInt, number> = new Map()
     #groups: Map<number, AdminGroup> = new Map()
 
     #steam: SteamAPI
@@ -184,7 +185,7 @@ export default class AuthManager {
     }
 
     public getAdmin2(steamid: SteamID): AdminData | undefined {
-        const id = this.#adminIdMap.get(steamid)
+        const id = this.#adminIdMap.get(steamid.getBigIntID())
         if(!id) return
         return this.#admins.get(id)
     }
@@ -243,9 +244,9 @@ export default class AuthManager {
         })
         this.#admins.delete(id)
         // Purge steamid from mapping
-        for(const [steamid, _id] of this.#adminIdMap.entries()) {
+        for(const [key, _id] of this.#adminIdMap.entries()) {
             if(id === _id) {
-                this.#adminIdMap.delete(steamid)
+                this.#adminIdMap.delete(key)
                 break
             }
         }
@@ -457,10 +458,10 @@ export default class AuthManager {
             LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(a.identity, 9) = u.steamid_part 
         `)
         const admins: Map<number, AdminData> = new Map()
-        const adminIdMap: Map<SteamID, number> = new Map()
+        const adminIdMap: Map<BigInt, number> = new Map()
         for(const row of rows) {
             const steamid = new SteamID(row.identity)
-            let adminId = adminIdMap.get(steamid)
+            let adminId = adminIdMap.get(steamid.getBigIntID())
             let admin = adminId ? admins.get(adminId) : null
             // Create a new admin if we don't
             if(!admin) {
@@ -497,7 +498,7 @@ export default class AuthManager {
                 }
             }
             admins.set(adminId, admin)
-            adminIdMap.set(steamid, adminId)
+            adminIdMap.set(steamid.getBigIntID(), adminId)
         }
 
 
