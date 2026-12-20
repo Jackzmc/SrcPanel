@@ -23,5 +23,7 @@ export const GUARD_REQUIRE_PLAYER = {
     }
   },
   getSteamID: (req: FastifyRequest) => req.getDecorator<SteamID>("steamid"),
-  getPlayer: (req: FastifyRequest) => PlayerManager.instance.get(req.getDecorator<SteamID>("steamid")) 
+  getPlayer: async (req: FastifyRequest) => {
+    return await PlayerManager.instance.fetch(req.getDecorator<SteamID>("steamid"))
+  } 
 }

@@ -39,8 +39,8 @@ export default class BansManager {
         return bans
     }
 
-    async getBansForUser(steamid: string): Promise<APIBan[]> {
-        const bans = await Repo.getBansForUser(this.#pool, steamid)
+    async getBansForUser(steamid2: string): Promise<APIBan[]> {
+        const bans = await Repo.getBansForUser(this.#pool, steamid2)
         for(const ban of bans) {
             if(ban.executor.nameResolver === "provider" && ban.executor.provider) {
                 ban.executor.name = await this.#authManager.oauth.getNameFromProvider(ban.executor.provider as OauthProviderId, ban.executor.id)
@@ -53,8 +53,8 @@ export default class BansManager {
         return await Repo.getAppeals(this.#pool, banId)
     }
 
-    async getAppealsForUser(steamid: string): Promise<APIBanAppeal[]> {
-        return await Repo.getAppealsForUser(this.#pool, steamid)
+    async getAppealsForUser(steamid2: string): Promise<APIBanAppeal[]> {
+        return await Repo.getAppealsForUser(this.#pool, steamid2)
     }
 
     async insertBan(options: Repo.InsertBanOptions): Promise<number> {

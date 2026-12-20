@@ -35,11 +35,13 @@ export default class PlayerManager implements IShutdown {
         this.#db = db
         this.#authMngr = authMngr
         this.#missingNameQueue = queue
+        log.debug(`loaded saved ${queue.size} queue entries`)
     }
 
     static async create(db: Pool, authMngr: AuthManager) {
         const queueSet = await CacheManager.instance.get<number[]>(CACHE_KEY)
         const queue = queueSet?.map(acctId => new SteamID(acctId.toString()).getBigIntID()) ?? []
+
 
         const manager = new PlayerManager(db, authMngr, new Set(queue))
         const task = TaskManager.Instance.register("resolveNames", () => manager.resolveNames())
@@ -75,12 +77,15 @@ export default class PlayerManager implements IShutdown {
         await UserManager.instance.fetchUsers(this.#queueSteamIds)
     }
 
-    get(steamid: SteamID): PanelPlayer {
+    /** Fetches data */
+    async fetch(steamid: SteamID): Promise<PanelPlayer | null> {
         const bigint = steamid.getBigIntID()
         if(this.#playerCache.has(bigint))
             return this.#playerCache.get(bigint)!
-        const player = new PanelPlayer(this.#db, this.#authMngr, steamid)
-        this.#playerCache.set(bigint, player)
+        const player = await PanelPlayer.fetch(this.#db, steamid)
+        if(player) {
+            this.#playerCache.set(bigint, player)
+        }
         return player
     }
 
@@ -116,9 +121,7 @@ export default class PlayerManager implements IShutdown {
             .map(row => {
                 const steamid = new SteamID(`STEAM_0:${row.steamid_part}`)
                 const playerData = formatPlayer(steamid, row)
-                // Side effects but oh well
-                if(!playerData.name || !playerData.avatarHash) this.enqueueNameResolve(steamid)
-                const player = new PanelPlayer(this.#db, this.#authMngr, steamid, playerData)
+                const player = new PanelPlayer(steamid, playerData)
                 this.#playerCache.set(steamid.getBigIntID(), player)
                 return player
             })
@@ -172,9 +175,7 @@ export default class PlayerManager implements IShutdown {
         return rows.map(row => {
             const steamid = new SteamID(row.client)
             const playerEntry = formatPlayer(steamid, row)
-            // Side effects but oh well
-            if(!playerEntry.name || !playerEntry.avatarHash) this.enqueueNameResolve(steamid)
-            const player = new PanelPlayer(this.#db, this.#authMngr, steamid, playerEntry)
+            const player = new PanelPlayer(steamid, playerEntry)
             const server = row.server
             return { player, server }
         })

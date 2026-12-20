@@ -28,7 +28,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
       const recentEntries: APIListPlayersResponse<PlayerRecentEntry>['users'] = recentResults.map(entry => {
         return {
-          ...entry.player.cachedEntry!,
+          ...entry.player.entry!,
           server: entry.server
         }
       })
@@ -53,8 +53,8 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
       return {
         users: players
-          .filter(player => player.cachedEntry) // findPlayers populates no need to fetch
-          .map(player => player.cachedEntry!)
+          .filter(player => player.entry) // findPlayers populates no need to fetch
+          .map(player => player.entry!)
       }
     }
   )
@@ -106,12 +106,11 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       req: FastifyRequest<{ Params: { steamid: string }, Querystring: { include?: string }}>, 
       reply
     ): Promise<APIUserDetails> => {
-      const player = GUARD_REQUIRE_PLAYER.getPlayer(req)
+      const player = await GUARD_REQUIRE_PLAYER.getPlayer(req)
       const includes = req.query.include ? req.query.include.split(',') : []
       const userStart = Date.now()
 
-      const playerEntry = await player.getEntry()
-      if (!playerEntry) {
+      if (!player) {
         throw reply.api.errors.notFound("USER", "SteamId did not match any users.")
       }
 
@@ -126,7 +125,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
             user: Date.now() - userStart
           }
         },
-        user: playerEntry
+        user: player.entry
       }
 
       if (includes.includes("admin")) {
@@ -171,8 +170,8 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     },
     preHandler: [ GUARD_REQUIRE_PLAYER.prehandler() ],
     async handler(req: FastifyRequest<{ Params: { steamid: string } }>, reply) {
-      const player = GUARD_REQUIRE_PLAYER.getPlayer(req)
-      const bans = await fastify.managers.bans.getBansForUser(player.steamid2)
+      const steamid = GUARD_REQUIRE_PLAYER.getSteamID(req)
+      const bans = await fastify.managers.bans.getBansForUser(steamid.getSteam2RenderedID())
 
       return {
         bans,
