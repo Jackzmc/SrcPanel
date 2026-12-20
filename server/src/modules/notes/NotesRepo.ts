@@ -21,7 +21,7 @@ export async function getNote(db: DBClient, id: number): Promise<APINote | null>
         FROM notes
         LEFT JOIN view_${TABLE_PREFIX}_user as u ON SUBSTRING(notes.steamid, 9)) = u.steamid_part
         LEFT JOIN view_${TABLE_PREFIX}_user as e ON SUBSTRING(notes.markedBy, 9) = e.steamid_part
-        LEFT JOIN bans as b ON notes.steamid = b.steamid
+        LEFT JOIN bans as b ON SUBSTRING(notes.steamid, 9) = SUBSTRING(b.steamid, 9)
         WHERE id = ?
         LIMIT 1`,
         [id]
@@ -48,11 +48,11 @@ export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit
         FROM notes
         LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(notes.steamid, 9) = u.steamid_part
         LEFT JOIN view_${TABLE_PREFIX}_user e ON SUBSTRING(notes.markedBy, 9) = e.steamid_part
-        LEFT JOIN bans as b ON notes.steamid = b.steamid
-        WHERE SUBSTRING(notes.steamid, 9) = ? 
+        LEFT JOIN bans as b ON SUBSTRING(notes.steamid, 9) = SUBSTRING(b.steamid, 9)
+        WHERE SUBSTRING(notes.steamid, 9) = SUBSTRING(?, 9) 
         ORDER BY notes.id DESC 
-        LIMIT ?, ?`,
-        [ userSteamId, offset, limit]
+        LIMIT ? OFFSET ?`,
+        [ userSteamId, limit, offset]
     )
 
     return notes.map(formatNote)
@@ -76,7 +76,7 @@ export async function listNotes(db: DBClient, options: APIListNotesQuery = {}) {
         .selectSubQuery(`SELECT COUNT(*) FROM sm_admins WHERE sm_admins.identity = notes.steamid`, "targetIsAdmin")
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(steamid, 9)", "u1", true)
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(markedBy, 9)", "u2", true)
-        .leftJoin("bans", "steamid", "=", "notes.steamid", undefined, true)
+        .leftJoin("bans", "SUBSTRING(steamid,9)", "=", "SUBSTRING(notes.steamid,9)", undefined, true)
         .sort("id", SortDirection.Descending)
         .limit(options.limit, offset)
     
