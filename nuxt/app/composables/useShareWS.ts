@@ -121,7 +121,10 @@ export function useShareWS() {
     ws?.close()
   }
 
-  onUnmounted(() => ws?.close());
+  onUnmounted(() => {
+    ws?.close()
+    subscriptions.clear()
+  });
 
   return { logs, items, subscribe, unsubscribe };
 }
