@@ -46,10 +46,10 @@ export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit
                 WHERE sm_admins.identity = notes.steamid
             ) as targetIsAdmin
         FROM notes
-        LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(notes.steamid, 9)) = u.steamid_part
+        LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(notes.steamid, 9) = u.steamid_part
         LEFT JOIN view_${TABLE_PREFIX}_user e ON SUBSTRING(notes.markedBy, 9) = e.steamid_part
         LEFT JOIN bans as b ON notes.steamid = b.steamid
-        WHERE SUBSTRING(steamid, 9) = ? 
+        WHERE SUBSTRING(notes.steamid, 9) = ? 
         ORDER BY notes.id DESC 
         LIMIT ?, ?`,
         [ userSteamId, offset, limit]

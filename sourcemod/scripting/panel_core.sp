@@ -243,8 +243,8 @@ void SetupUserInDB(int client) {
 			"(steamid_part,create_time,last_join_time,last_ip,last_country,last_region) "...
 			"VALUES (SUBSTRING('%s',9),UNIX_TIMESTAMP(),%d,'%s','%s','%s') "...
 			"ON DUPLICATE KEY UPDATE last_join_time=%d,last_ip='%s',last_country='%s',last_region='%s'",
-			steamidCache[client],
 			// insert:
+			steamidCache[client],
 			last_join_time,
 			ip,
 			country,

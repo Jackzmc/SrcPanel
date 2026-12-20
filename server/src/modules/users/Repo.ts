@@ -15,7 +15,11 @@ export async function insertUser(db: DBClient, steamid: SteamID, options: Create
         VALUES (SUBSTRING(?, 9), ?, ?, ?, ?, ?)`,
         [ 
             steamid.getSteam2RenderedID(), 
-            options.lastJoinTime ?? null, options.lastIp ?? null, options.lastCountry ?? null, options.lastRegion ?? null, options.avatarHash ?? null 
+            options.lastJoinTime ?? null, 
+            options.lastIp ?? null, 
+            options.lastCountry ?? null, 
+            options.lastRegion ?? null, 
+            options.avatarHash ?? null 
         ]
     )
     return r.affectedRows > 0
