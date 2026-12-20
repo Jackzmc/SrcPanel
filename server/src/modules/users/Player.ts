@@ -37,8 +37,9 @@ export default class PanelPlayer {
                     u.last_country as country, 
                     u.last_region as region,
                     u.last_ip as ip,
-                    u.create_time as firstJoinDate, 
+                    u.create_time as firstJoinDate, d
                     u.last_join_time as lastJoinDate,
+                    u.avatar_hash as avatar_hash,
                     (SELECT COUNT(*) FROM notes WHERE SUBSTRING(notes.steamid, 9) = steamid_part) as notesCount,
                     (SELECT COUNT(*) FROM bans WHERE SUBSTRING(bans.steamid, 9) = steamid_part) as bansCount,
                     (SELECT COUNT(*) FROM sm_admins
@@ -53,7 +54,7 @@ export default class PanelPlayer {
             // TODO: is this okay? we don't want to have to fetch an entry if its not actually used (but rather calling getBans)
             if(rows.length === 0) return null
             this.#cachedEntry = formatPlayer(this.steamid, rows[0])
-            if(!this.#cachedEntry.name) PlayerManager.instance.enqueueNameResolve(this.steamid)
+            if(!this.#cachedEntry.name || !this.#cachedEntry.avatarHash) PlayerManager.instance.enqueueNameResolve(this.steamid)
         }
         return this.#cachedEntry
     }

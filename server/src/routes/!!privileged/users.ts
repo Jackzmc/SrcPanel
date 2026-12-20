@@ -112,10 +112,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
       const playerEntry = await player.getEntry()
       if (!playerEntry) {
-        return reply.status(404).send({
-          error: "NO_USER_FOUND",
-          message: "Steamid did not match any users."
-        })
+        throw reply.api.errors.notFound("USER", "SteamId did not match any users.")
       }
 
       const result: APIUserDetails = {

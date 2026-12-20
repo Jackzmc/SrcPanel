@@ -202,6 +202,7 @@ export interface PlayerEntry extends APIUser {
   region?: string | null,
   firstJoinDate?: number | null,
   lastJoinDate?: number | null,
+  avatarHash?: string
 }
 
 export interface PlayerRecentEntry extends PlayerEntry {
