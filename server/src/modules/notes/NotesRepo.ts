@@ -75,7 +75,8 @@ export async function listNotes(db: DBClient, options: APIListNotesQuery = {}) {
         .selectSubQuery(`SELECT COUNT(*) FROM sm_admins WHERE sm_admins.identity = notes.steamid`, "targetIsAdmin")
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(steamid, 9)", "u1", true)
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(markedBy, 9)", "u2", true)
-        .leftJoin("bans", "SUBSTRING(steamid,9)", "=", "SUBSTRING(notes.steamid,9)", undefined, true)
+        // TODO: this need substring but query builder's leftJoin makes an invalid query
+        .leftJoin("bans", "steamid", "=", "notes.steamid", "bans", true)
         .sort("id", SortDirection.Descending)
         .limit(options.limit, offset)
     
