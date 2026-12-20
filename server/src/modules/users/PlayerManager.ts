@@ -39,8 +39,14 @@ export default class PlayerManager implements IShutdown {
     }
 
     static async create(db: Pool, authMngr: AuthManager) {
-        const queueSet = await CacheManager.instance.get<number[]>(CACHE_KEY)
-        const queue = queueSet?.map(acctId => new SteamID(acctId.toString()).getBigIntID()) ?? []
+        let queue: bigint[]
+        try {
+            const queueSet = await CacheManager.instance.get<number[]>(CACHE_KEY)
+            queue = queueSet?.map(acctId => new SteamID(acctId.toString()).getBigIntID()) ?? []
+        } catch(err) {
+            queue = []
+            log.warn({ err }, "failed to retrieve queue from cache")
+        }
 
 
         const manager = new PlayerManager(db, authMngr, new Set(queue))
@@ -50,8 +56,7 @@ export default class PlayerManager implements IShutdown {
     }
 
     async onShutdown() {
-        const saveData = [...this.#missingNameQueue.values()].map(s => new SteamID(s).accountid)
-        await CacheManager.instance.set(CACHE_KEY, saveData)
+        await CacheManager.instance.set(CACHE_KEY, this.#queueSteamIds)
     }
 
     enqueueNameResolve(steamid: SteamID) {

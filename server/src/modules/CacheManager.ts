@@ -1,24 +1,14 @@
 import { join } from "path"
-import { SQL } from "sql-template-strings";
 import { unixTimestamp } from "../util/index.js";
 import Logger from '#/util/logger.js'
 import BetterSqlite from 'better-sqlite3'
-import Database from "better-sqlite3";
+import * as Devalue from 'devalue'
 const log = Logger.child({ name: "cache" })
-
-enum RecordType {
-  Number = 0,
-  Boolean,
-  Text,
-  Json,
-  Set,
-  Map
-}
 
 interface RecordRow {
   key: string,
   data: ValidType,
-  type: number,
+  data_version: number,
   updated_at: number,
   expires_at: number
 }
@@ -30,6 +20,8 @@ export interface RecordOptions {
 
 export type ValidType = number | string | object | boolean | Map<any, any> | Set<any>
 type DatabaseType = BetterSqlite.Database
+
+const DATA_VERSION = 1
 
 /**
  * A persistent keyvalue cache manager, supporting saving Maps, Sets, JSON, booleans directly
@@ -77,8 +69,16 @@ export default class CacheManager {
           )
         `)
         .run();
+
     } catch (err) {
       throw new Error(`Failed to run database initalization scripts`, { cause: err })
+    }
+    // Reallllly hacky
+    try {
+      db.prepare(`ALTER TABLE cache DROP COLUMN type`).run()
+      db.prepare(`ALTER TABLE cache ADD COLUMN data_version INT NOT NULL DEFAULT 0`).run()
+    } catch(err) {
+
     }
   }
 
@@ -92,42 +92,13 @@ export default class CacheManager {
    * @return {*}  {Promise<void>}
    */
   async set(key: string, value: ValidType, options: RecordOptions = {}): Promise<void> {
-    let type: RecordType
-    switch (typeof value) {
-      case "number":
-        type = RecordType.Number
-        break
-      case "boolean":
-        type = RecordType.Boolean
-        value = Number(value)
-        break
-      case "string":
-        type = RecordType.Text
-        break
-      case "object":
-        if (value instanceof Set) {
-          type = RecordType.Set
-          value = JSON.stringify([...value])
-        } else if (value instanceof Map) {
-          type = RecordType.Map
-          value = JSON.stringify(Object.fromEntries(value.entries())) // convert map to any obj then serialize
-        } else {
-          type = RecordType.Json
-          // stringify - with support of Set -> []
-          value = JSON.stringify(value, (_key, value) => (value instanceof Set ? [...value] : value))
-        }
-        break
-      default:
-        throw new Error("Unsupported type " + typeof (value))
-    }
-
     const expiresAt = options.ttl ? unixTimestamp() + options.ttl : null
 
     this.#db
       .prepare(
-        "INSERT OR REPLACE INTO cache (key,data,type,updated_at,expires_at) VALUES (?,?,?,?,?)"
+        "INSERT OR REPLACE INTO cache (key,data,data_version,updated_at,expires_at) VALUES (?,?,?,?,?)"
       )
-      .run([key, value, type, unixTimestamp(), expiresAt])
+      .run([key, Devalue.stringify(value), DATA_VERSION, unixTimestamp(), expiresAt])
   }
 
   /**
@@ -160,24 +131,14 @@ export default class CacheManager {
    */
   async get<T extends ValidType>(key: string): Promise<T | null> {
     const entry = await this.getRawRecord(key)
-    log.debug({ key, type: entry?.type, updated: entry?.updated_at }, "get")
+    log.debug({ key, version: entry?.data_version, updated: entry?.updated_at }, "get")
     if (!entry) return null
-    switch (entry.type) {
-      case RecordType.Map: {
-        const json = JSON.parse(entry.data as string)
-        return new Map(Object.entries(json)) as T
-      }
-      case RecordType.Set: {
-        const json = JSON.parse(entry.data as string)
-        return new Set(json) as T
-      }
-      case RecordType.Json:
-        return JSON.parse(entry.data as string)
-      case RecordType.Boolean:
-        return Boolean(entry.data) as T
-      default:
-        return entry.data as T
+    // If not same version, delete old data
+    if( entry.data_version != DATA_VERSION ) {
+      if( entry.data_version < DATA_VERSION ) await this.delete(key)
+      return null
     }
+    return Devalue.parse(entry.data as string)  as T
   }
 
   async delete(key: string) {

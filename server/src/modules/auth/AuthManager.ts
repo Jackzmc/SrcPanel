@@ -100,20 +100,9 @@ export default class AuthManager {
                 log.debug( { oldVersion: json.v, latestVersion: CACHE_VERSION }, "ignoring cache, versions mismatch")
                 return
             }
-
-            for(const [key, data] of json.groups) {
-                this.#groups.set(parseInt(key), data)
-            }
-            for(const [key, data] of json.adminIdMap) {
-                this.#adminIdMap.set(BigInt(key), data)
-            }
-            for(const [key, data] of json.admins) {
-                data.permission.codes = new Set(data.permissions.codes)
-                this.#admins.set(parseInt(key), data)
-            }
-            for(const admin of this.#admins.values()) {
-                admin.permissions.codes = new Set(admin.permissions.codes)
-            }
+            this.#admins = json.admins
+            this.#adminIdMap = json.adminIdmap
+            this.#groups = json.groups
             log.info("Cache loaded successfully")
             return true
         } catch(err) {
@@ -127,9 +116,9 @@ export default class AuthManager {
             await this.#cache.set("auth.data", {
                 v: CACHE_VERSION,
                 timestamp_ms: Date.now(),
-                admins: Object.fromEntries(this.#admins.entries()),
-                adminIdMap: Object.fromEntries(this.#adminIdMap.entries()),
-                groups: Object.fromEntries(this.#groups.entries())
+                admins: this.#admins,
+                adminIdMap: this.#adminIdMap,
+                groups: this.#groups
             })
         } catch(err: any) {
             log.warn(`Failed to save auth cache (${err.message})`)
