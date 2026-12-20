@@ -2,37 +2,50 @@ import { FastifyInstance, FastifyPluginOptions, FastifyReply, FastifyRequest } f
 import { toPng } from 'jdenticon'
 import { IUserData } from '../../modules/users/UserManager.js';
 import { USER_AGENT } from '../../util/version.js';
+import { GUARD_REQUIRE_PLAYER } from '../../guards/users.js';
+import { type APISteamIdParams } from '@srcpanel/common/schemas';
 
 const IDENTICON_SIZE = 150
 const STEAM_IMG_FETCH_TIMEOUT = 10_000
-type AvatarRequest =  FastifyRequest<{ Querystring: { noCache?: boolean }, Params: { steamid: string } }>
+type AvatarRequest =  FastifyRequest<{ Querystring: { noCache?: boolean }, Params: APISteamIdParams }>
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
-  fastify.get("/:steamid/avatar", { logLevel: "warn" }, async (req: AvatarRequest, reply) => {
-    const clientController = new AbortController();
-    const onClose = () => clientController.abort(new Error('client cancelled'));
-    req.raw.on('close', onClose);
+  GUARD_REQUIRE_PLAYER.register(fastify)
 
-    try {
-      const user = await fastify.users.getUser(req.params.steamid)
-      reply.header("access-control-allow-origin", "*")
-      reply.header("cross-origin-resource-policy", "cross-origin")
+  fastify.get(
+    "/:steamid/avatar", 
+    { 
+      logLevel: "warn", 
+      preHandler: [ GUARD_REQUIRE_PLAYER.prehandler() ]
+    }, 
+    async (req: AvatarRequest, reply) => {
+      const clientController = new AbortController();
+      const onClose = () => clientController.abort(new Error('client cancelled'));
+      req.raw.on('close', onClose);
 
-      if (user?.avatarHash) {
-        return await handleSteamAvatar(user, clientController, req, reply)
-      } else {
-        return await handleGeneratedAvatar(req, reply)
+      const steamid = GUARD_REQUIRE_PLAYER.getSteamID(req)
+
+      try {
+        const user = await fastify.core.userManager.getUser(steamid)
+        reply.header("access-control-allow-origin", "*")
+        reply.header("cross-origin-resource-policy", "cross-origin")
+
+        if (user?.avatarHash) {
+          return await handleSteamAvatar(user, clientController, req, reply)
+        } else {
+          return await handleGeneratedAvatar(req, reply)
+        }
+      } catch (ex) {
+        req.log.error(ex, "avatar request error")
+        return reply.code(500).send({
+          error: 'INTERNAL_SERVER_ERROR',
+          message: 'Unknown error occurred while fetching avatar'
+        })
+      } finally {
+        req.raw.off('close', onClose)
       }
-    } catch (ex) {
-      req.log.error(ex, "avatar request error")
-      return reply.code(500).send({
-        error: 'INTERNAL_SERVER_ERROR',
-        message: 'Unknown error occurred while fetching avatar'
-      })
-    } finally {
-      req.raw.off('close', onClose)
     }
-  })
+  )
 }
 
 async function handleSteamAvatar(user: IUserData, clientController: AbortController, req: AvatarRequest, reply: FastifyReply) {
