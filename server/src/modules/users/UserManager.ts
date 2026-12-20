@@ -4,6 +4,7 @@ import { Pool, RowDataPacket } from 'mysql2/promise';
 import { UserNameEntry } from '@srcpanel/common/User';
 import { doTransaction, TABLE_PREFIX } from '../../core/database.js';
 import Logger from '#/util/logger.js'
+import PlayerManager from './PlayerManager.js';
 
 const log = Logger.child({ name: 'UserManager' })
 
@@ -85,11 +86,13 @@ export default class UserManager {
     if (typeof steamid == 'string' && !UserManager.isSteamID2(steamid)) return null
     if (typeof steamid === "string") steamid = new SteamID(steamid)
     const user = await this.getUserDirect(steamid.getSteam2RenderedID())
-    if (!user || (!user.timestamp || Date.now() - user.timestamp > STALE_USER_CACHE_TIME)) {
-      log.debug({ steamid }, 'user missing or stale, fetching')
+    if (!user || (!user.timestamp || Date.now() - user.timestamp > STALE_USER_CACHE_TIME) || !user.avatarHash) {
+      log.debug({ steamid }, 'user missing or stale, enqueued to resolve')
       // Don't wait for the result, serve the stale data:
-      // TODO: instead add to queue/task system
-      this.fetchUser(steamid)
+      // FIXME: this is such a hack, I made PlayerManager to replace this whole class
+      // but now they are intertwined and I don't like PlayerManager
+      PlayerManager.instance.enqueueNameResolve(steamid)
+      // this.fetchUser(steamid)
     }
     return user
   }
