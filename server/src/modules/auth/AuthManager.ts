@@ -41,6 +41,14 @@ export class UnauthorizedError extends ErrorWithCode {
     }
 }
 
+interface CacheData {
+    v: number,
+    timestamp_ms: number,
+    admins: Map<number, AdminData>,
+    adminIdMap: Map<BigInt, number>,
+    groups: Map<number, AdminGroup>
+}
+
 export const CACHE_VERSION = 1
 
 export default class AuthManager {
@@ -95,13 +103,14 @@ export default class AuthManager {
 
     async #loadCache() {
         try {
-            const json = await this.#cache.get<any>("auth.data")
+            const json = await this.#cache.get<CacheData>("auth.data")
+            if(!json) return
             if(json.v != CACHE_VERSION) {
                 log.debug( { oldVersion: json.v, latestVersion: CACHE_VERSION }, "ignoring cache, versions mismatch")
                 return
             }
             this.#admins = json.admins
-            this.#adminIdMap = json.adminIdmap
+            this.#adminIdMap = json.adminIdMap
             this.#groups = json.groups
             log.info("Cache loaded successfully")
             return true
@@ -119,7 +128,7 @@ export default class AuthManager {
                 admins: this.#admins,
                 adminIdMap: this.#adminIdMap,
                 groups: this.#groups
-            })
+            } satisfies CacheData)
         } catch(err: any) {
             log.warn(`Failed to save auth cache (${err.message})`)
         }
