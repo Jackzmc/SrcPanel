@@ -18,6 +18,7 @@ export function formatPlayer(steamid: SteamID, row: RowDataPacket): PlayerEntry 
         country: row.country ? row.country : null, // filter out empty strings
         region: row.region ? row.region : null, // filter out empty strings
         firstJoinDate: parseInt(row.create_time),
-        lastJoinDate: parseInt(row.last_join_time)
+        lastJoinDate: parseInt(row.last_join_time),
+        avatarHash: row.avatar_hash 
     }
 }

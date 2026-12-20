@@ -37,7 +37,7 @@ export default class PanelPlayer {
                     u.last_country as country, 
                     u.last_region as region,
                     u.last_ip as ip,
-                    u.create_time as firstJoinDate, d
+                    u.create_time as firstJoinDate,
                     u.last_join_time as lastJoinDate,
                     u.avatar_hash as avatar_hash,
                     (SELECT COUNT(*) FROM notes WHERE SUBSTRING(notes.steamid, 9) = steamid_part) as notesCount,

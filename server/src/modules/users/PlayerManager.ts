@@ -99,6 +99,7 @@ export default class PlayerManager implements IShutdown {
                 last_region as region,
                 create_time as create_time,
                 last_join_time as last_join_time,
+                avatar_hash as avatar_hash,
                 (SELECT COUNT(*) FROM notes WHERE SUBSTRING(notes.steamid, 9) = u.steamid_part) as notes_count,
                 (SELECT COUNT(*) FROM bans WHERE SUBSTRING(bans.steamid, 9) = u.steamid_part) as bans_count,
                 (SELECT COUNT(*) FROM sm_admins
@@ -116,7 +117,7 @@ export default class PlayerManager implements IShutdown {
                 const steamid = new SteamID(`STEAM_0:${row.steamid_part}`)
                 const playerData = formatPlayer(steamid, row)
                 // Side effects but oh well
-                if(!playerData.name) this.enqueueNameResolve(steamid)
+                if(!playerData.name || !playerData.avatarHash) this.enqueueNameResolve(steamid)
                 const player = new PanelPlayer(this.#db, this.#authMngr, steamid, playerData)
                 this.#playerCache.set(steamid.getBigIntID(), player)
                 return player
@@ -140,6 +141,7 @@ export default class PlayerManager implements IShutdown {
                 u.create_time AS create_time,
                 u.last_join_time AS last_join_time,
                 l.server,
+                u.avatar_hash as avatar_hash,
                 (SELECT COUNT(*) FROM notes WHERE notes.steamid = l.client) AS notes_count,
                 (SELECT COUNT(*) FROM bans  WHERE bans.steamid  = l.client) AS bans_count,
                 (SELECT COUNT(*)
@@ -171,7 +173,7 @@ export default class PlayerManager implements IShutdown {
             const steamid = new SteamID(row.client)
             const playerEntry = formatPlayer(steamid, row)
             // Side effects but oh well
-            if(!playerEntry.name) this.enqueueNameResolve(steamid)
+            if(!playerEntry.name || !playerEntry.avatarHash) this.enqueueNameResolve(steamid)
             const player = new PanelPlayer(this.#db, this.#authMngr, steamid, playerEntry)
             const server = row.server
             return { player, server }
