@@ -52,8 +52,9 @@ export default class TaskManager {
                     count++
                     log.info({ taskId: task.Id }, `Running task [${count}/${tasksPerTick}]`)
                     await task.execute() // TODO: error handling?
-
-                    if(!task.reschedule()) {
+                    
+                    // If no longer repeating, it's complete
+                    if(!task.IsRepeating) {
                         this.#schedule.delete(taskId)
                     }
 

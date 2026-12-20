@@ -55,6 +55,11 @@ export default class PlayerManager implements IShutdown {
     enqueueNameResolve(steamid: SteamID) {
         log.debug({ size: this.#missingNameQueue.size }, "enqueued " + steamid.getSteam2RenderedID())
         this.#missingNameQueue.add(steamid)
+        // If we hit our minimum, then we can run immediately
+        if(this.#missingNameQueue.size === 100) {
+            const task = TaskManager.Instance.get("resolveNames")
+            task?.execute()
+        }
     }
     
     /**

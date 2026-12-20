@@ -39,7 +39,7 @@ export class Task<T> {
      * @readonly
      */
     get IsRepeating() {
-        return this.nextRun != null && this.getNextRunDate != null
+        return this.getNextRunDate != null
     }
 
     /**
@@ -64,17 +64,19 @@ export class Task<T> {
         return this.id
     }
 
+    /**
+     * Execute the task immediately, scheduling for next run on completition
+     * @returns true if will run again, false if finished
+     */
     async execute() {
-        const time = performance.now()
         try {
             await this.handler(this.state)
         } catch(err) {
             this.#log.error({ err }, "task errored")
         }
-        const duration = performance.now() - time
 
         this.lastRan = getUnixSeconds()
-        return duration
+        return this.#reschedule()
     }
 
     setSchedule(nextRun: Date, nextRunFn: NextDateFunction | null) {
@@ -86,7 +88,7 @@ export class Task<T> {
      * Sets the next scheduled run date - if repeat function is enabled.
      * @returns bool - TRUE if scheduled false if not scheduled
      */
-    reschedule() {
+    #reschedule() {
         if(this.getNextRunDate && this.nextRun) {
             this.nextRun = this.getNextRunDate(this.nextRun)
             return true

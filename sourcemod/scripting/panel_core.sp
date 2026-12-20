@@ -311,6 +311,7 @@ void DBCT_PanelUser(Database db, DBResultSet results, const char[] error, int us
 	}
 	int client = GetClientOfUserId(userId);
 	if(client > 0) {
+		LogInfo("Updated player %N", client);
 		char query[256];
 		g_db.Format(
 			query, sizeof(query), 
@@ -948,9 +949,6 @@ void Event_PlayerFirstSpawn(Event event, const char[] name, bool dontBroadcast) 
 	int client = GetClientOfUserId(userid);
 	if(client > 0) {
 		SetupUserInDB(client);
-		if(!IsClientAuthorized(client)) {
-			// TODO: notify when later
-		}
 		if(GetUserAdmin(client) != INVALID_ADMIN_ID && g_voiceState.Size > 0) {
 			PrintToChat(client, "[Voice] There are %d users in voice.", g_voiceState.Size);
 		}
