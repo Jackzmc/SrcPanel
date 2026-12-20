@@ -3,7 +3,7 @@ import { TABLE_PREFIX, type DBClient } from "../../core/database.js"
 import { formatNote } from "./index.js"
 import type { ResultSetHeader, RowDataPacket } from "mysql2"
 import type { APIListNotesQuery } from "@srcpanel/common/notes/schemas"
-import { QueryBuilder } from "../QueryBuilder.js"
+import { QueryBuilder, SortDirection } from "../QueryBuilder.js"
 import PlayerManager from "../users/PlayerManager.js"
 import SteamID from "steamid"
 
@@ -77,6 +77,7 @@ export async function getNotes(db: DBClient, options: APIListNotesQuery = {}) {
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(steamid, 9)", "u1", true)
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(markedBy, 9)", "u2", true)
         .leftJoin("bans", "steamid", "=", "notes.steamid", undefined, true)
+        .sort("id", SortDirection.Descending)
         .limit(options.limit, offset)
     
     if(options.search_content) query.where("content", "LIKE", `%${options.search_content}%`)
