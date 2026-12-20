@@ -15,7 +15,7 @@ const log = Logger.child({ name: "PlayerManager" })
 const CACHE_TTL = 1000 * 60 * 5
 const CACHE_KEY = "resolve.names"
 
-const NAME_CACHE_TASK_INTERVAL_HRS = 1
+const NAME_CACHE_TASK_INTERVAL_MIN = 30
 
 interface IShutdown {
     onShutdown(): Promise<void>;
@@ -28,9 +28,9 @@ export default class PlayerManager implements IShutdown {
 
     #db: Pool
     #authMngr: AuthManager
-    #playerCache: LRU<SteamID, PanelPlayer> = new LRU({ maxAge: CACHE_TTL, maxSize: 1000 })
-    #missingNameQueue: Set<SteamID> // prob moved to usermanager?
-    private constructor(db: Pool, authMngr: AuthManager, queue: Set<SteamID>) {
+    #playerCache: LRU<bigint, PanelPlayer> = new LRU({ maxAge: CACHE_TTL, maxSize: 1000 })
+    #missingNameQueue: Set<bigint> // prob moved to usermanager?
+    private constructor(db: Pool, authMngr: AuthManager, queue: Set<bigint>) {
         PlayerManager.#instance = this
         this.#db = db
         this.#authMngr = authMngr
@@ -39,27 +39,31 @@ export default class PlayerManager implements IShutdown {
 
     static async create(db: Pool, authMngr: AuthManager) {
         const queueSet = await CacheManager.instance.get<number[]>(CACHE_KEY)
-        const queue = queueSet?.map(acctId => new SteamID(acctId.toString())) ?? []
+        const queue = queueSet?.map(acctId => new SteamID(acctId.toString()).getBigIntID()) ?? []
 
         const manager = new PlayerManager(db, authMngr, new Set(queue))
         const task = TaskManager.Instance.register("resolveNames", () => manager.resolveNames())
-        TaskManager.Instance.scheduleRepeating(task, { hours: NAME_CACHE_TASK_INTERVAL_HRS })
+        TaskManager.Instance.scheduleRepeating(task, { minutes: NAME_CACHE_TASK_INTERVAL_MIN })
         return manager
     }
 
     async onShutdown() {
-        const saveData = [...this.#missingNameQueue.values()].map(s => s.accountid)
+        const saveData = [...this.#missingNameQueue.values()].map(s => new SteamID(s).accountid)
         await CacheManager.instance.set(CACHE_KEY, saveData)
     }
 
     enqueueNameResolve(steamid: SteamID) {
         log.debug({ size: this.#missingNameQueue.size }, "enqueued " + steamid.getSteam2RenderedID())
-        this.#missingNameQueue.add(steamid)
+        this.#missingNameQueue.add(steamid.getBigIntID())
         // If we hit our minimum, then we can run immediately
         if(this.#missingNameQueue.size === 100) {
             const task = TaskManager.Instance.get("resolveNames")
             task?.execute()
         }
+    }
+
+    get #queueSteamIds(): SteamID[] {
+        return this.#missingNameQueue.keys().map(int => new SteamID(int)).toArray()
     }
     
     /**
@@ -68,14 +72,15 @@ export default class PlayerManager implements IShutdown {
     async resolveNames() {
         if(this.#missingNameQueue.size == 0) return
         log.info({ size: this.#missingNameQueue.size }, "resolving name queue")
-        await UserManager.instance.fetchUsers([...this.#missingNameQueue.keys()])
+        await UserManager.instance.fetchUsers(this.#queueSteamIds)
     }
 
     get(steamid: SteamID): PanelPlayer {
-        if(this.#playerCache.has(steamid))
-            return this.#playerCache.get(steamid)!
+        const bigint = steamid.getBigIntID()
+        if(this.#playerCache.has(bigint))
+            return this.#playerCache.get(bigint)!
         const player = new PanelPlayer(this.#db, this.#authMngr, steamid)
-        this.#playerCache.set(steamid, player)
+        this.#playerCache.set(bigint, player)
         return player
     }
 
@@ -113,7 +118,7 @@ export default class PlayerManager implements IShutdown {
                 // Side effects but oh well
                 if(!playerData.name) this.enqueueNameResolve(steamid)
                 const player = new PanelPlayer(this.#db, this.#authMngr, steamid, playerData)
-                this.#playerCache.set(steamid, player)
+                this.#playerCache.set(steamid.getBigIntID(), player)
                 return player
             })
     }
