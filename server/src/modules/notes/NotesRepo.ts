@@ -29,7 +29,7 @@ export async function getNote(db: DBClient, id: number): Promise<APINote | null>
     return notes.length > 0 ? formatNote(notes[0]) : null
 }
 
-export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit: number = 1000, page: number = 0): Promise<APINote[]> {
+export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit: number = 1000, page: number = 1): Promise<APINote[]> {
     const offset = (page - 1) * limit
     const [notes] = await db.execute<RowDataPacket[]>(
         `SELECT 
@@ -54,7 +54,6 @@ export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit
         LIMIT ? OFFSET ?`,
         [ userSteamId, limit, offset]
     )
-
     return notes.map(formatNote)
 }
 
