@@ -296,7 +296,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       }
 
       const stream = createReadStream(path.join(share.sourceFolder, filename))
-      reply.header("Content-Disposition", "attachment; filename=" + filename)
+      reply.header("Content-Disposition", `attachment; filename="${filename}"`)
       return reply.send(stream)
     }
   )

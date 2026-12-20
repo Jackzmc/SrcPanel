@@ -71,6 +71,7 @@ async function handleSteamAvatar(user: IUserData, clientController: AbortControl
       }
     )
     reply.header("Content-Type", "image/jpeg")
+    reply.header("content-disposition", `inline; filename="${req.params.steamid}.jpg"`)
     return res.body
   } catch(err) {
     req.log.error({ steamid: req.params.steamid }, "failed to fetch avatar from steam: " + err)
@@ -101,6 +102,7 @@ async function handleGeneratedAvatar(req: AvatarRequest, reply: FastifyReply) {
     reply.header("Content-Type", "image/png")
     reply.header("Content-Length", buffer.length)
     reply.header("X-Avatar-Src", "identicon")
+    reply.header("content-disposition", `inline; filename="${req.params.steamid}.png"`)
     return buffer
   } catch(err) {
     req.log.error({ steamid: req.params.steamid }, "failed to generate identicon: " + err)
