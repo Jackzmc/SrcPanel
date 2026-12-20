@@ -57,7 +57,7 @@ export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit
     return notes.map(formatNote)
 }
 
-export async function listNotes(db: DBClient, options: APIListNotesQuery = {}) {
+export async function listNotes(db: DBClient, options: APIListNotesQuery = {}): Promise<[APINote[], number]> {
     if(!options.page || options.page <= 0) options.page = 1
     if(!options.limit || options.limit <= 0) options.limit = 100
 
@@ -77,7 +77,7 @@ export async function listNotes(db: DBClient, options: APIListNotesQuery = {}) {
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(markedBy, 9)", "u2", true)
         // TODO: this need substring but query builder's leftJoin makes an invalid query
         .leftJoin("bans", "steamid", "=", "notes.steamid", "bans", true)
-        .sort("id", SortDirection.Descending)
+        .sort("notes.id", SortDirection.Descending)
         .limit(options.limit, offset)
     
     if(options.search_content) query.where("content", "LIKE", `%${options.search_content}%`)
@@ -86,7 +86,7 @@ export async function listNotes(db: DBClient, options: APIListNotesQuery = {}) {
         query.where("user", "LIKE", `%${options.search_user}%`)
     }
 
-    const [rawNotes] = await query.execute(db)
+    const [[rawNotes], count] = await Promise.all([query.execute(db), query.executeCount(db)])
     const notes = rawNotes.map(formatNote) 
 
     // If we make a NotesManager, this should be moved there
@@ -94,7 +94,8 @@ export async function listNotes(db: DBClient, options: APIListNotesQuery = {}) {
     notes.filter(note => note.client.id.startsWith("STEAMID") && !note.client.name)
         .forEach(note => PlayerManager.instance.enqueueNameResolve(new SteamID(note.client.id)))
 
-    return notes
+
+    return [ notes, count ]
 }
 
 export async function createNote(db: DBClient, targetSteamId: string, creatorSteamId: string, content: string): Promise<number> {

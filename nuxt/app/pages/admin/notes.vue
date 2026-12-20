@@ -8,7 +8,7 @@
             <UPagination
               v-model:page="page"
               :items-per-page="limit"
-              :total="data?.notes.length ?? 0"
+              :total="data?.totalNotes ?? 0"
             />
           </div>
           <UTable
@@ -22,7 +22,7 @@
             <UPagination
               v-model:page="page"
               :items-per-page="limit"
-              :total="data?.notes.length ?? 0"
+              :total="data?.totalNotes ?? 0"
             />
           </div>
         </div>
@@ -31,7 +31,7 @@
             <h2 class="text-lg font-bold">
               Showing
               <UInput v-model.lazy="limit" type="number" min="1" max="100" />
-              / {{ (data?.notes.length ?? 0).toLocaleString() }} notes
+              / {{ (data?.totalNotes ?? 0).toLocaleString() }} notes
             </h2>
             <p>
               The color in the ID column represents their reputation.
