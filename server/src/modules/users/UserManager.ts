@@ -87,7 +87,7 @@ export default class UserManager {
     if (typeof steamid === "string") steamid = new SteamID(steamid)
     const user = await this.getUserDirect(steamid.getSteam2RenderedID())
     if (!user || (!user.timestamp || Date.now() - user.timestamp > STALE_USER_CACHE_TIME) || !user.avatarHash) {
-      log.debug({ steamid }, 'user missing or stale, enqueued to resolve')
+      log.debug('user missing or stale, enqueued to resolve')
       // Don't wait for the result, serve the stale data:
       // FIXME: this is such a hack, I made PlayerManager to replace this whole class
       // but now they are intertwined and I don't like PlayerManager

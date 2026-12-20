@@ -1,3 +1,4 @@
+import Logger, { type  PinoLogger } from "#/util/logger.js"
 import { getUnixSeconds } from "./util.js"
 
 export type TaskFunction<T = object> = (state: T|undefined) => Promise<any>|any
@@ -13,11 +14,14 @@ export class Task<T> {
 
     protected state: T | undefined
 
+    #log: PinoLogger
+
     constructor(id: string, handler: TaskFunction<T>, defaultState: T | undefined) {
         this.id = id
         this.handler = handler
-        this.created = getUnixSeconds()
         this.state = defaultState
+        this.created = getUnixSeconds()
+        this.#log = Logger.child({ name: `Task/${id}` })
     }
 
     /**
@@ -62,7 +66,11 @@ export class Task<T> {
 
     async execute() {
         const time = performance.now()
-        await this.handler(this.state)
+        try {
+            await this.handler(this.state)
+        } catch(err) {
+            this.#log.error({ err }, "task errored")
+        }
         const duration = performance.now() - time
 
         this.lastRan = getUnixSeconds()

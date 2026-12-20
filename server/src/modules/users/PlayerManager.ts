@@ -53,6 +53,7 @@ export default class PlayerManager implements IShutdown {
     }
 
     enqueueNameResolve(steamid: SteamID) {
+        log.debug({ size: this.#missingNameQueue.size }, "enqueued " + steamid.getSteam2RenderedID())
         this.#missingNameQueue.add(steamid)
     }
     
