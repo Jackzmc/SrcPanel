@@ -123,28 +123,37 @@ export default class PlayerManager implements IShutdown {
         const [rows] = await this.#db.execute<RowDataPacket[]>(
             `SELECT
                 l.client,
-                u.last_name as name, 
-                u.last_country as country, 
-                last_region as region,
-                u.create_time as create_time, 
-                u.last_join_time as last_join_time,
-                server,
-                (SELECT COUNT(*) FROM notes WHERE notes.steamid = client) as notes_count,
-                (SELECT COUNT(*) FROM bans WHERE bans.steamid = client) as bans_count,
-                (SELECT COUNT(*) FROM sm_admins
-                    WHERE SUBSTRING(sm_admins.identity,9) = SUBSTRING(client, 9)
+                u.last_name AS name,
+                u.last_country AS country,
+                last_region AS region,
+                u.create_time AS create_time,
+                u.last_join_time AS last_join_time,
+                l.server,
+                (SELECT COUNT(*) FROM notes WHERE notes.steamid = l.client) AS notes_count,
+                (SELECT COUNT(*) FROM bans  WHERE bans.steamid  = l.client) AS bans_count,
+                (SELECT COUNT(*)
+                    FROM sm_admins
+                    WHERE SUBSTRING(sm_admins.identity, 9) = SUBSTRING(l.client, 9)
                     LIMIT 1
-                ) as is_admin
-            FROM activity_log l
-            LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(client, 9) = u.steamid_part
-            WHERE
-                timestamp >= UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL 30 DAY))
-                AND TYPE = 'JOIN'
-                AND server = IFNULL(?,server) 
-                AND SUBSTRING(client,9) != SUBSTRING(IFNULL(?, ''), 9) AND ISNULL(target)
-            ORDER BY l.timestamp DESC
-            LIMIT ?,?`,
-            [options.server || null, options.ignoreSteamID || null, offset, limit]
+                ) AS is_admin
+                FROM (
+                    SELECT l.*,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY SUBSTRING(l.client, 9)
+                            ORDER BY l.timestamp DESC
+                        ) AS rn
+                    FROM activity_log l
+                    WHERE l.timestamp >= UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL 30 DAY))
+                        AND l.type = 'JOIN'
+                        AND l.target IS NULL
+                        AND l.server = IFNULL(?, l.server)
+                        AND SUBSTRING(l.client, 9) != SUBSTRING(IFNULL(?, ''), 9)
+                ) l
+                LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(l.client, 9) = u.steamid_part
+                WHERE l.rn = 1
+                ORDER BY l.timestamp DESC
+                LIMIT ? OFFSET ?`,
+            [options.server || null, options.ignoreSteamID || null, limit, offset]
         )
 
         return rows.map(row => {

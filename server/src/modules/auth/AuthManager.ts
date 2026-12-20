@@ -508,7 +508,6 @@ export default class AuthManager {
                     groups: [],
                 }
                 adminId = row.id
-                console.log('add', adminId, admin.identity, admin.name)
             }
             assert(adminId != undefined)
 
