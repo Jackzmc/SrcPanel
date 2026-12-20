@@ -27,18 +27,16 @@ export default class PlayerManager implements IShutdown {
     static get instance() { return this.#instance }
 
     #db: Pool
-    #authMngr: AuthManager
     #playerCache: LRU<bigint, PanelPlayer> = new LRU({ maxAge: CACHE_TTL, maxSize: 1000 })
     #missingNameQueue: Set<bigint> // prob moved to usermanager?
-    private constructor(db: Pool, authMngr: AuthManager, queue: Set<bigint>) {
+    private constructor(db: Pool, queue: Set<bigint>) {
         PlayerManager.#instance = this
         this.#db = db
-        this.#authMngr = authMngr
         this.#missingNameQueue = queue
         log.debug(`loaded saved ${queue.size} queue entries`)
     }
 
-    static async create(db: Pool, authMngr: AuthManager) {
+    static async create(db: Pool) {
         let queue: bigint[]
         try {
             const queueSet = await CacheManager.instance.get<number[]>(CACHE_KEY)
@@ -49,7 +47,7 @@ export default class PlayerManager implements IShutdown {
         }
 
 
-        const manager = new PlayerManager(db, authMngr, new Set(queue))
+        const manager = new PlayerManager(db, new Set(queue))
         const task = TaskManager.Instance.register("resolveNames", () => manager.resolveNames())
         TaskManager.Instance.scheduleRepeating(task, { minutes: NAME_CACHE_TASK_INTERVAL_MIN })
         return manager
@@ -60,8 +58,8 @@ export default class PlayerManager implements IShutdown {
     }
 
     enqueueNameResolve(steamid: SteamID) {
-        log.debug({ size: this.#missingNameQueue.size }, "enqueued " + steamid.getSteam2RenderedID())
         this.#missingNameQueue.add(steamid.getBigIntID())
+        log.debug({ size: this.#missingNameQueue.size }, "enqueued " + steamid.getSteam2RenderedID())
         // If we hit our minimum, then we can run immediately
         if(this.#missingNameQueue.size === 100) {
             const task = TaskManager.Instance.get("resolveNames")
@@ -85,11 +83,10 @@ export default class PlayerManager implements IShutdown {
     /** Fetches data */
     async fetch(steamid: SteamID): Promise<PanelPlayer | null> {
         const bigint = steamid.getBigIntID()
-        if(this.#playerCache.has(bigint))
-            return this.#playerCache.get(bigint)!
-        const player = await PanelPlayer.fetch(this.#db, steamid)
-        if(player) {
-            this.#playerCache.set(bigint, player)
+        let player = this.#playerCache.get(bigint) ?? null
+        if(!player) {
+            player = await PanelPlayer.fetch(this.#db, steamid)
+            if(player) this.#playerCache.set(bigint, player)
         }
         return player
     }

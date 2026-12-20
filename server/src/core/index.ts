@@ -61,7 +61,7 @@ export async function loadModules(db: Awaited<ReturnType<typeof loadDB>>) {
     const serverManager = new ServerManager(steam, DATA_FOLDER, CONFIG_FOLDER)
     const discussions = new DiscussionManager(db, authManager, jobScheduler)
     const dataManager = DataManager.create(db)
-    const playerManager = await PlayerManager.create(db, authManager)
+    const playerManager = await PlayerManager.create(db)
     const bansManager = new BansManager(db, playerManager, authManager)
 
     const [ logsManager ] = await Promise.all([

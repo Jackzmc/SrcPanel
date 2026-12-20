@@ -8,9 +8,11 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     '/', 
     { schema: { querystring: ListNotesQuerySchema }},
     async (req: FastifyRequest<{ Querystring: APIListNotesQuery }>, reply): Promise<APINotesResponse> => { 
-      const notes = await NotesRepo.listNotes(fastify.db, req.query)
+      const [notes, count] = await NotesRepo.listNotes(fastify.db, req.query)
       return {
-        notes
+        notes,
+        notesCount: notes.length,
+        totalNotes: count
       }
     }
   )
