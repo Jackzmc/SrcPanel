@@ -58,7 +58,7 @@ export async function getNotesForPlayer(db: DBClient, userSteamId: string, limit
     return notes.map(formatNote)
 }
 
-export async function getNotes(db: DBClient, options: APIListNotesQuery = {}) {
+export async function listNotes(db: DBClient, options: APIListNotesQuery = {}) {
     if(!options.page || options.page <= 0) options.page = 1
     if(!options.limit || options.limit <= 0) options.limit = 100
 
@@ -70,8 +70,8 @@ export async function getNotes(db: DBClient, options: APIListNotesQuery = {}) {
         .select("notes.createdAt")
         .select("notes.markedBy")
         .select("notes.content")
-        .select("u1.last_name", "executor")
-        .select("u2.last_name", "user")
+        .select("u1.last_name", "user")
+        .select("u2.last_name", "executor")
         .selectRaw("!bans.expired", "banned")
         .selectSubQuery(`SELECT COUNT(*) FROM sm_admins WHERE sm_admins.identity = notes.steamid`, "targetIsAdmin")
         .leftJoin(`view_${TABLE_PREFIX}_user`, "steamid_part", "=", "SUBSTRING(steamid, 9)", "u1", true)
