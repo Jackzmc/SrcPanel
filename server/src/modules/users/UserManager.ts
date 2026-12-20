@@ -170,7 +170,7 @@ export default class UserManager {
         // TODO: need to be improved?
         const cacheUser = await this.getUserDirect(steamid2)
         await (cacheUser ? this.updateUser(expUser) : this.insertUser(expUser)).catch(err => {
-          console.error("Failed to insert user", expUser.steamid2, err)
+          log.error({ err, steamid2 }, "failed to insert user")
         })
       }
     }
