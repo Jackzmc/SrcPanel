@@ -60,7 +60,7 @@ export default class UserManager {
 
       const [rows] = await tx.execute<RowDataPacket[]>(`
         SELECT last_name FROM view_${TABLE_PREFIX}_user 
-        WHERE user.steamid2 = SUBSTRING(?,9)`, 
+        WHERE steamid_part = SUBSTRING(?,9)`, 
         [ user.steamid2 ]
       )
       if (rows.length > 0) {
