@@ -406,8 +406,8 @@ export default class AuthManager {
         const [rows] = await this.#db.execute<RowDataPacket[]>(`
             SELECT g.*, gp.code 
             FROM sm_groups g 
-            LEFT JOIN sm_group_permissions gp ON g.id = gp.group_id`
-        )
+            LEFT JOIN sm_group_permissions gp ON g.id = gp.group_id
+        `)
         // Loop data adding the codes to each one
         for(const row of rows) {
             let group = groups.get(row.id)
@@ -429,9 +429,9 @@ export default class AuthManager {
         }
 
         // Re-iterate, resolving group.parent
-        for(const group of Object.values(groups)) {
+        for(const group of groups.values()) {
             if(group.parentId) {
-                const parent = groups[group.parentId]
+                const parent = groups.get(group.parentId)
                 if(!parent) {
                     log.warn(`Group "${group.id}" has parent that does not exist (${group.parentId}), ignoring`)
                     continue
