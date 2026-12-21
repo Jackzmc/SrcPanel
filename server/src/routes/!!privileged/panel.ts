@@ -2,6 +2,7 @@ import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import Server from '../../modules/servers/Server.js';
 import { CustomServerGroup } from '../../modules/servers/groups/CustomServerGroup.js';
 import { DynamicServerGroup } from '../../modules/servers/groups/DynamicServerGroup.js';
+import TaskManager from '../../modules/tasks/TaskManager.js';
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
   fastify.get('/', async (req, reply) => {
@@ -17,10 +18,21 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     }
   })
 
-  fastify.get('/jobs', async (req, reply) => {
+  fastify.get('/tasks', async (req, reply) => {
     const jobs = fastify.jobs.getNamedTasks()
     return {
       jobs
+    }
+  })
+
+  fastify.post('/tasks/:id/trigger', async (req: FastifyRequest<{ Params: { id: string }}>, reply) => {
+    const task = TaskManager.Instance.get(req.params.id)
+    if(!task) throw reply.api.errors.notFound("TASK")
+    
+    const [result, willRunAgain] = await task.execute()
+    return {
+      result,
+      willRunAgain
     }
   })
 

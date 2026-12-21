@@ -1,0 +1,20 @@
+info:
+  name: Trigger Task
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{API_HOST}}/api/panel/tasks/:taskId/trigger"
+  params:
+    - name: taskId
+      value: ""
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

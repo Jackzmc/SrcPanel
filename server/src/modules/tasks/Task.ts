@@ -65,18 +65,22 @@ export class Task<T> {
     }
 
     /**
-     * Execute the task immediately, scheduling for next run on completition
+     * Execute the task immediately, scheduling for next run on completition.
+     * Errors handled internally
      * @returns true if will run again, false if finished
      */
     async execute() {
+        let result: boolean
         try {
             await this.handler(this.state)
+            result = true
         } catch(err) {
             this.#log.error({ err }, "task errored")
+            result = false
         }
 
         this.lastRan = getUnixSeconds()
-        return this.#reschedule()
+        return [ result, this.#reschedule() ]
     }
 
     setSchedule(nextRun: Date, nextRunFn: NextDateFunction | null) {

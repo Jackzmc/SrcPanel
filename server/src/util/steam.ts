@@ -120,7 +120,7 @@ export default class SteamAPI {
     async getUserDetails(steamids: (SteamID | string)[], signal?: AbortSignal): Promise<SteamUserDetails[]> {
         this.#checkKey()
         const ids = steamids.map(steamid => steamid instanceof SteamID ? steamid.getSteamID64() : steamid).slice(0, 100).join(",")
-        log.debug(`GetPlayerSummaries ids=${ids}`)
+        log.debug({ ids }, `GetPlayerSummaries`)
         const res = await fetch(`https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${this.#apikey}&format=json&steamids=${ids}`, {
             headers: { 'User-Agent': this.#userAgent },
             signal
@@ -132,7 +132,7 @@ export default class SteamAPI {
         if(users) {
             return users as SteamUserDetails[]
         }
-        log.warn(`GetUserDetails: Invalid data`, json)
+        log.warn({ json }, `GetUserDetails: Invalid data`)
         // TODO: verify if this is a problem:
         throw new Error("API Did not return player data")
     }

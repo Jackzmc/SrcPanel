@@ -78,6 +78,9 @@ export default class PlayerManager implements IShutdown {
         if(this.#missingNameQueue.size == 0) return
         log.info({ size: this.#missingNameQueue.size }, "resolving name queue")
         await UserManager.instance.fetchUsers(this.#queueSteamIds)
+        // Clear local cache so we get can fresh entries
+        this.#missingNameQueue.keys().forEach(id => this.#playerCache.delete(id))
+        this.#missingNameQueue.clear()
     }
 
     /** Fetches data */

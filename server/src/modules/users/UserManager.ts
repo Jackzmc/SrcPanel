@@ -97,23 +97,22 @@ export default class UserManager {
     return user
   }
 
-  private async getUserDirect(steamid: string): Promise<IUserData | null> {
-    log.trace({ steamid }, 'getUserDirect')
+  private async getUserDirect(steamid2: string): Promise<IUserData | null> {
     const [users] = await this.#db.execute<RowDataPacket[]>(
       `SELECT * FROM view_${TABLE_PREFIX}_user WHERE steamid_part = SUBSTRING(?, 9) LIMIT 1`,
-      [ steamid ]
+      [ steamid2 ]
     )
     const user = users[0]
     if (user) {
-      log.trace({ steamid, name: user.last_name }, 'getUserDirect got cached user')
+      log.trace({ steamid: steamid2, user_name: user.last_name }, 'getUserDirect got cached user')
       return {
-        steamid2: steamid,
+        steamid2: steamid2,
         avatarHash: user.avatar_hash,
         name: user.last_name,
         timestamp: user.last_name_update_time
       }
     }
-    log.trace({ steamid }, 'getUserDirect no cached user')
+    log.trace({ steamid: steamid2 }, 'getUserDirect no cached user')
     return null
   }
 
@@ -147,7 +146,7 @@ export default class UserManager {
   }
 
   /**
-   * Fetches in bulk users from steam API. Does not grab any from cache
+   * Fetches in bulk users from steam API. Does not grab any from cache. Batches internally
    * @param {SteamID} steamids - List of steamids instances or steamid64 strings
    * @returns {Promise<IUserData[]>}
    */
@@ -161,8 +160,7 @@ export default class UserManager {
       for (const user of users) {
         const steamid2 = new SteamID(user.steamid).getSteam2RenderedID()
         const expUser = {
-          // We use the right side of STEAM_#:#:#####
-          steamid2: steamid2.slice(8),
+          steamid2: steamid2,
           name: user.personaname,
           avatarHash: user.avatarhash
         }
@@ -170,7 +168,7 @@ export default class UserManager {
         // TODO: need to be improved?
         const cacheUser = await this.getUserDirect(steamid2)
         await (cacheUser ? this.updateUser(expUser) : this.insertUser(expUser)).catch(err => {
-          log.error({ err, steamid2 }, "failed to insert user")
+          log.error({ err, steamid2 }, "failed to insert/update user")
         })
       }
     }
