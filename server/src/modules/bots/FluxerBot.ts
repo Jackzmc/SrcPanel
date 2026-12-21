@@ -15,7 +15,6 @@ interface ChannelData {
 
 export class FluxerBot {
   #client: Client
-  #token: string
   #servers: ServerManager
   #cache: CacheManager
   #channelData: Map<string, ChannelData>
@@ -37,15 +36,7 @@ export class FluxerBot {
     this.#servers = serverManager
     this.#channelData = new Map()
 
-    this.#client = new Client({
-      intents: 0,
-      presence: {
-        status: "idle",
-        customStatus: {
-          text: "Starting up"
-        },
-      }
-    })
+    this.#client = client
     this.#client.events.VoiceStateUpdate(this.#onVoiceStateUpdate)
     this.#client.events.Ready(this.#onReady)
   }

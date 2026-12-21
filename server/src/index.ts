@@ -1,3 +1,6 @@
+// This is very very messy.
+// One day this will be cleaned up...
+
 import 'dotenv/config'
 import Fastify, { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import FastifyCookie from '@fastify/cookie'
@@ -5,7 +8,6 @@ import FastifySession from '@fastify/session'
 import fastifyWebsocket from '@fastify/websocket'
 import FastifyEtag from '@fastify/etag'
 import MySQLSession from 'express-mysql-session'
-import { Pool } from 'mysql2/promise';
 import SteamAPI from './util/steam.js'
 import AuthManager from './modules/auth/AuthManager.js';
 import ServerManager from './modules/servers/ServerManager.js';
@@ -249,10 +251,11 @@ await app.register(MiddleManager, core)
         {
           schema: {
             tableName: `${TABLE_PREFIX}_sessions`,
-          }
+          },
+          
         }, 
         /* @ts-expect-error this works okay, breaks in fastify-session@11.1.6 */ 
-        await app.db.getConnection()
+        await app.db.getConnection(),
       ),
       saveUninitialized: false
     })

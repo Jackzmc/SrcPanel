@@ -8,7 +8,7 @@ http:
   url: "{{API_HOST}}/api/panel/tasks/:taskId/trigger"
   params:
     - name: taskId
-      value: ""
+      value: resolveNames
       type: path
   auth: inherit
 
