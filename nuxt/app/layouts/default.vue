@@ -53,7 +53,18 @@
         root: 'pt-2 sm:py-0 z-1 fixed bottom-0',
         close: ''
       }"
-    />
+    >
+      <template #actions>
+        <UButton 
+          variant="outline"
+          color="neutral"
+          size="sm"
+          @click="stopImpersonating"
+        >
+          Stop Impersonating
+        </UButton>
+      </template>
+    </UBanner>
   </div>
 </template>
 
@@ -68,6 +79,7 @@ const version = __BUILD_VERSION__
 const { meta } = await usePanelMeta();
 const route = useRoute();
 const { user } = useAuth()
+const toast = useToast()
 
 const settingsTab = computed(() => {
   return import.meta.client && route.hash.startsWith("#settings");
@@ -95,5 +107,23 @@ useSeoMeta({
 
 async function closeSettingsModal() {
   await navigateTo({ hash: "" });
+}
+
+async function stopImpersonating() {
+  const response = await request(`/api/admins/impersonate`, { method: "DELETE" })
+  if('error' in response) {
+    toast.add({
+      color: "error",
+      title: `Failed to stop impersonate`,
+      description: response.error.message
+    })
+  } else {
+    toast.add({
+      color: "success",
+      title: `You are no longer impersonating ${user.value?.impersonatingId}`,
+    })
+    window.location.reload()
+  }
+  
 }
 </script>

@@ -143,42 +143,48 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     '/impersonate/:steamid?', 
     { schema: { params: SteamIdParams }},
     async (req: FastifyRequest<{ Params: APISteamIdParams }>, reply) => {
-      if (req.params.steamid) {
-        if (!req.user!.hasPermission("admins.impersonate")) throw reply.api.errors.noPermission("admins.impersonate")
-        const user = fastify.authmngr.getAdminExport(req.params.steamid)
-        if (!user) {
-          throw reply.api.errors.notFound("USER", "User was not found, they must be an admin to impersonate")
-        }
-        const userDetails = await fastify.users.fetchUser(new SteamID(req.params.steamid))
-        req.session.impersonate = {
-          original: {
-            user: req.session.user,
-            permissions: req.session.permissions
-          },
+      if (!req.user!.hasPermission("admins.impersonate")) throw reply.api.errors.noPermission("admins.impersonate")
+      const user = fastify.authmngr.getAdminExport(req.params.steamid)
+      if (!user) {
+        throw reply.api.errors.notFound("USER", "User was not found, they must be an admin to impersonate")
+      }
+      const userDetails = await fastify.users.fetchUser(new SteamID(req.params.steamid))
+      req.session.impersonate = {
+        original: {
+          user: req.session.user,
+          permissions: req.session.permissions
+        },
 
-        }
-        req.session.user = {
-          name: user.name,
-          steamid: user.steamid,
-          accountid: new SteamID(user.steamid).accountid.toString(),
-          avatarhash: userDetails?.avatarHash,
-          profileurl: userDetails ? `https://avatars.steamstatic.com/${userDetails.avatarHash}_full.jpg` : undefined,
-        }
-        req.session.permissions = user.permissions
-        await req.session.save()
-        return {
-          user: req.session.user,
-          permissions: req.session.permissions
-        }
-      } else {
-        req.session.user = req.session.impersonate!.original.user
-        req.session.permissions = req.session.impersonate!.original.permissions
-        delete req.session.impersonate
-        await req.session.save()
-        return {
-          user: req.session.user,
-          permissions: req.session.permissions
-        }
+      }
+      req.session.user = {
+        name: user.name,
+        steamid: user.steamid,
+        accountid: new SteamID(user.steamid).accountid.toString(),
+        avatarhash: userDetails?.avatarHash,
+        profileurl: userDetails ? `https://avatars.steamstatic.com/${userDetails.avatarHash}_full.jpg` : undefined,
+      }
+      req.session.permissions = user.permissions
+      await req.session.save()
+      return {
+        user: req.session.user,
+        permissions: req.session.permissions
+      }
+    }
+  )
+
+  fastify.delete(
+    '/impersonate', 
+    async (req, reply) => {
+      if(!req.session.impersonate) {
+        throw reply.api.errors.badRequest("NOT_IMPERSONATING", "You are not impersonating")
+      }
+      req.session.user = req.session.impersonate!.original.user
+      req.session.permissions = req.session.impersonate!.original.permissions
+      delete req.session.impersonate
+      await req.session.save()
+      return {
+        user: req.session.user,
+        permissions: req.session.permissions
       }
     }
   )
