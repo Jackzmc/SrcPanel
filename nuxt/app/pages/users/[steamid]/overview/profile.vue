@@ -53,12 +53,12 @@
       </div>
       <div class="flex flex-cols gap-2 flex-wrap">
         <UTooltip text="Request for steam information (name) to be updated">
-          <UButton class="w-full" variant="outline" color="neutral" leading-icon="lucide:rotate-cw">
+          <UButton class="w-full" variant="outline" color="neutral" leading-icon="lucide:rotate-cw" @click="updateInfo">
             Update Steam Info
           </UButton>
         </UTooltip>
         <UTooltip text="Simulate logged in experience of user">
-          <UButton class="w-full impersonate" variant="outline" color="neutral" leading-icon="lucide:circle-user">
+          <UButton class="w-full impersonate" variant="outline" color="neutral" leading-icon="lucide:circle-user" @click="impersonate">
             Impersonate
           </UButton>
         </UTooltip>
@@ -71,6 +71,8 @@
 import type { APIUserDetails } from "@srcpanel/common/User";
 import PlayerStats from "@/components/users/overview/PlayerStats.vue";
 import SteamID from "steamid";
+
+const toast = useToast()
 
 const props = defineProps<{
   steamid: string;
@@ -103,4 +105,39 @@ const birthDate = computed(() => {
   }
   return null;
 });
+
+async function updateInfo() {
+  const response = await request(`/api/users/${props.steamid}/update`, { method: "POST" })
+  if('error' in response) {
+    toast.add({
+      color: "error",
+      title: `Failed to enqueue update`,
+      description: response.error.message
+    })
+  } else {
+    toast.add({
+      color: "success",
+      title: `User has been added to the update queue`,
+    })
+  }
+}
+
+async function impersonate() {
+  const response = await request(`/api/admins/impersonate/${props.steamid}`, { method: "POST" })
+  if('error' in response) {
+    toast.add({
+      color: "error",
+      title: `Failed to impersonate`,
+      description: response.error.message
+    })
+  } else {
+    toast.add({
+      color: "success",
+      title: `You are now impersonating ${props.steamid}`,
+    })
+    window.location.reload()
+  }
+  
+}
+
 </script>

@@ -3,6 +3,7 @@ import SteamID from 'steamid';
 import { APIListPlayersResponse, APIUserDetails, PlayerRecentEntry, UserNameEntry, UserProfileData } from '@srcpanel/common/User';
 import { GUARD_REQUIRE_PLAYER } from '../../guards/users.js';
 import PlayerManager from '../../modules/users/PlayerManager.js';
+import TaskManager from '../../modules/tasks/TaskManager.js';
 
 
 const RECENT_DEFAULT_LIMIT = 25
@@ -178,5 +179,4 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       }
     }
   })
-
 }
