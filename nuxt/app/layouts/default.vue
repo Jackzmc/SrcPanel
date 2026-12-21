@@ -40,6 +40,20 @@
         </p>
       </template>
     </UFooter>
+    <UBanner
+      v-if="user?.impersonatingId"
+      id="general-banner"
+      icon="lucide:venetian-mask"
+      color="neutral"
+      :title="`You are impersonating ${user.impersonatingId}`"
+      class="bg-purple-500"
+      :ui="{ 
+        title: 'whitespace-normal text-xs sm:text-sm text-white dark:text-black', 
+        icon: 'text-white dark:text-black', 
+        root: 'pt-2 sm:py-0 z-1 fixed bottom-0',
+        close: ''
+      }"
+    />
   </div>
 </template>
 
@@ -53,6 +67,7 @@ const version = __BUILD_VERSION__
 
 const { meta } = await usePanelMeta();
 const route = useRoute();
+const { user } = useAuth()
 
 const settingsTab = computed(() => {
   return import.meta.client && route.hash.startsWith("#settings");
