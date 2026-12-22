@@ -127,7 +127,7 @@ export default abstract class Server implements IAction {
   /** ms timestamp for when ips updated */
   #ipLastResolvedTime: number = 0;
 
-  #publicIp: string | null = null; // the resolved IP to show end users
+  #publicIp: string; // the resolved IP to show end users
   #internalIp?: string; // the resolved IP to use if set for internal requests (status) instead of internal
 
   #ws: WebsocketManager;
@@ -192,6 +192,8 @@ export default abstract class Server implements IAction {
   async Init(): Promise<void> {
     // Resolve hostnames to IP addresses
     await this.update()
+
+    if(!this.#publicIp) throw new Error("Could not resolve public IP")
 
     await Promise.allSettled([
       this.console?.init(),
@@ -442,14 +444,15 @@ export default abstract class Server implements IAction {
    * @returns
    */
   async update(forceUpdateStatus: boolean = false): Promise<void> {
+    if (Date.now() - this.#ipLastResolvedTime >= DNS_LOOKUP_INTERVAL_MS)
+      await this.#updateIPs();
+
     // Only get status via gamedig if there's no plugin/live connection
     if (!this.plugin || !this.plugin.authenticated)
       await this.getGamedigStatus(
         forceUpdateStatus,
       );
 
-    if (Date.now() - this.#ipLastResolvedTime >= DNS_LOOKUP_INTERVAL_MS)
-      await this.#updateIPs();
   }
 
   /**
