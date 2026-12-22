@@ -193,7 +193,7 @@ export default abstract class Server implements IAction {
     // Resolve hostnames to IP addresses
     await this.update()
 
-    if(!this.#publicIp) throw new Error(`Could not resolve public IP from ${this.host}`)
+    // if(!this.#publicIp) throw new Error(`Could not resolve public IP from ${this.host}`)
 
     await Promise.allSettled([
       this.console?.init(),
