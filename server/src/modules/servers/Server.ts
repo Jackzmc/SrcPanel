@@ -246,9 +246,6 @@ export default abstract class Server implements IAction {
   get internalPort(): number {
     return this._options.internal?.port ?? this._options.public.port;
   }
-  get publicIp() {
-    return this.#publicIp;
-  }
 
   get id(): string {
     return this._options.id;
@@ -265,7 +262,7 @@ export default abstract class Server implements IAction {
   }
   /** The resolved public IP of server */
   get ip(): string {
-    return this.#publicIp!;
+    return this.#publicIp;
   }
   get port(): number {
     return this._options.public.port;

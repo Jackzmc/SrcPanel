@@ -159,7 +159,7 @@ export default class ServerManager {
         return false
       }
     } catch(err: any) {
-        log.error("Live auth Error: ", err)
+        log.error({ err }, "live auth error")
         client.send(LiveRecordResponse.Error, err.message)
         return false
     }
@@ -182,7 +182,7 @@ export default class ServerManager {
             await ps.sendInit()
           }
         } catch(err: any) {
-          log.error("Bad live auth:", err);
+          log.error({ err }, "bad live auth");
         }
         return
       }

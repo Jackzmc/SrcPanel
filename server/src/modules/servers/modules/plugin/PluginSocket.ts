@@ -223,10 +223,10 @@ export default class PluginSocket {
   */
   async sendInit() {
     if(!this.#server) throw Error("sendInit() called with no server")
-    this.send(LiveRecordResponse.OK, this.#server.ws.viewers)
+    await this.send(LiveRecordResponse.OK, this.#server.ws.viewers)
     // Notify of whos connected to voice
     for(const user of this.#server.voice.members) {
-      this.send(LiveRecordResponse.VoiceState, user.id, user.name, true)
+      await this.send(LiveRecordResponse.VoiceState, user.id, user.name, true)
     }
   }
 
