@@ -6,7 +6,7 @@ import { authManager }  from '../../util/managers.js'
 
 import * as Repo from '#/modules/discussions/DiscussionRepo.js'
 import { APIDiscussionFlags, APIDiscussionType } from "@srcpanel/common/Discussions";
-import { TABLE_PREFIX } from "../../../src/core/database.js";
+import { doTransaction, TABLE_PREFIX } from "../../../src/core/database.js";
 
 describe("discussions repo", (t) => {
     let manager: DiscussionManager;
@@ -44,9 +44,12 @@ describe("discussions repo", (t) => {
             t.assert.equal(discuss.flags, 0, "no flags")
         })
         test("create discussion with options", async (t: TestContext) => {
-            const id = await Repo.createDiscussion(DB, "DUMMY", "Test Discussion Single", "Testing 123", null, APIDiscussionType.Radio, 0)
-            await Repo.insertOption(DB, id, "Option A")
-            await Repo.insertOption(DB, id, "Option B")
+            const id = await doTransaction(DB, async (tx) => {
+                const id = await Repo.createDiscussion(tx, "DUMMY", "Test Discussion Single", "Testing 123", null, APIDiscussionType.Radio, 0)
+                await Repo.insertOption(tx, id, "Option A")
+                await Repo.insertOption(tx, id, "Option B")
+                return id
+            })
 
             const discuss = await manager.fetchDiscussion(id)
             t.assert.ok(discuss, 'discussion exists');
@@ -131,13 +134,16 @@ describe("discussions repo", (t) => {
 
     describe("submissions", () => {
         test("submission counts match", async (t: TestContext) => {
-            const id = await Repo.createDiscussion(DB, "DUMMY", "Test Discussion", "Testing 123", null, APIDiscussionType.Checkbox, 0)
-            const optionA = await Repo.insertOption(DB, id, "Option A")
-            const optionB = await Repo.insertOption(DB, id, "Option B")
+            const id = await doTransaction(DB, async (tx) => {
+                const id = await Repo.createDiscussion(tx, "DUMMY", "Test Discussion", "Testing 123", null, APIDiscussionType.Checkbox, 0)
+                const optionA = await Repo.insertOption(tx, id, "Option A")
+                const optionB = await Repo.insertOption(tx, id, "Option B")
 
-            await Repo.insertAnswerChoice(DB, id, "DUMMY A", optionA)
-            await Repo.insertAnswerChoice(DB, id, "DUMMY B", optionB)
-            await Repo.insertAnswerChoice(DB, id, "DUMMY C", optionA)
+                await Repo.insertAnswerChoice(tx, id, "DUMMY A", optionA)
+                await Repo.insertAnswerChoice(tx, id, "DUMMY B", optionB)
+                await Repo.insertAnswerChoice(tx, id, "DUMMY C", optionA)
+                return id
+            })
 
             await manager.fetchDiscussion(id)
             const results = await manager.getSubmissions(id)
