@@ -5,7 +5,7 @@ import DockerServer from "../docker/DockerServer.js";
 import { DockerGroupConfig } from "./index.js";
 import BaseDynamicServerGroup from "./BaseDynamicGroup.js";
 import type { DockerTemplateContainer } from '../docker/DynamicServerManager.js';
-
+import Logger, { type PinoLogger } from '#/util/logger.js'
 
 export interface DynamicGroupServerTemplate {
     name?: string,
@@ -35,12 +35,14 @@ const CHECK_SERVER_INTERVAL = 1000 * 60 * 5
 export class DynamicServerGroup extends BaseDynamicServerGroup {
     #minServers: number 
     #maxEmptyServers: number | null = null
+    #log: PinoLogger
 
  
     constructor(dynamicManager: DynamicServerManager, group: DockerGroupConfig, template: DockerTemplateContainer, actions: ServerAction[]) {
         super("docker", dynamicManager, group, template, actions)
         this.#minServers = group.docker.min || 0
         this.#maxEmptyServers = group.docker.max ?? null
+        this.#log = Logger.child({ name: `DynamicServerGroup/${group.id}` })
 
         this.#checkServers()
         setInterval(() => this.#checkServers(), CHECK_SERVER_INTERVAL)
@@ -80,8 +82,11 @@ export class DynamicServerGroup extends BaseDynamicServerGroup {
         for(const instance of instances) {
             // Already configured, skip:
             if(instance.Server) continue
-
-            await this.registerInstance(instance)
+            try {
+                await this.registerInstance(instance)
+            } catch(err) {
+                this.#log.error({ err, templateId: instance.TemplateId }, "failed to register instance")
+            }
             // const state = await instance.state()
             // if(state.Running) {
             //     activeCount++;
@@ -100,12 +105,12 @@ export class DynamicServerGroup extends BaseDynamicServerGroup {
 
         // Ensure a minimum number of servers exist and are running
         for(let i = servers.length; i < this.#minServers; i++) {
-            console.debug(`Creating new instance ${servers.length + 1}/${this.#minServers}`)
+            this.#log.debug(`Creating new instance ${servers.length + 1}/${this.#minServers}`)
             try {
                 const server = await this.createNewServer()
                 await server.start()
             } catch(err) {
-                console.error(`[ServerGroup::Dynamic] Failed to start new server (#${i+1}), skipping to purge step.\n`, err)
+                this.#log.error({ err }, `Failed to start new server (#${i+1}), skipping to purge step.`)
                 break
             }
         }
@@ -125,7 +130,7 @@ export class DynamicServerGroup extends BaseDynamicServerGroup {
                             maxEmptyTarget--
                             if(maxEmptyTarget == 0) break
                         } catch(err) {
-                            console.error(`[ServerGroup::Dynamic] ERROR while purging "${server.id}":`, err)
+                            this.#log.error({ err }, `Error while purging "${server.id}":`, err)
                             break
                         }
                     }
