@@ -98,7 +98,7 @@ describe("discussions repo", (t) => {
             await manager.fetchDiscussion(id)
             const comments = await manager.getComments(id)
 
-            t.assert.equal(comments.length, 1)
+            t.assert.equal(comments.length, 1, "has comment")
             t.assert.ok(comments[0].creator, "creator exists")
             t.assert.equal(comments[0].creator.id, "Creator")
             t.assert.equal(comments[0].content, "Example")
