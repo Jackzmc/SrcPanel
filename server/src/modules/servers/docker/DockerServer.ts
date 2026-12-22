@@ -121,10 +121,8 @@ export default class DockerServer extends Server implements IAction {
     })
   }
 
-  public override async update(bypassCache = false) {
-    // Don't need to do a refresh if we have plugin data
-    if (!this.plugin || !this.plugin.authenticated)
-      await this.getGamedigStatus(bypassCache)
+  public override async update(forceUpdate = false) {
+    super.update(forceUpdate)
 
     const state = await this.#instance.state()
     this._online = state.Running
