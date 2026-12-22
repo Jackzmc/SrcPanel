@@ -148,7 +148,7 @@ export default class ServerManager {
       const {payload} = await JWT.verify<PluginTokenPayload>(record.token, process.env.STATE_SECRET!)
       const server = this.getServerForPlugin(payload, record.port)
       if(server) {
-        client.setServer(server,)
+        client.setServer(server)
         server.plugin?._setSocket(client)
         server.setGameInfo(record.appid, record.gameVersion)
         liveLog.info({ host: client.Host, server: server.id, appid: `${record.appid}/${record.gameVersion}`}, 'authenticated')

@@ -18,7 +18,7 @@ import { GameDig } from "gamedig";
 import {
   Server_Status,
 } from "@srcpanel/common/ServerWebsocket";
-import { resolveIPv4 } from "../../util/index.js";
+import { resolveIPv4, tryResolveIPv4 } from "../../util/index.js";
 import Logger, { PinoLogger } from "#/util/logger.js";
 import {
   METRIC_SERVERS_STATUS_PLAYERS,
@@ -191,7 +191,7 @@ export default abstract class Server implements IAction {
 
   async Init(): Promise<void> {
     // Resolve hostnames to IP addresses
-    await this.update()
+    await this.update(true)
 
     // if(!this.#publicIp) throw new Error(`Could not resolve public IP from ${this.host}`)
 
@@ -437,17 +437,18 @@ export default abstract class Server implements IAction {
 
   /**
    * Trigger an update of internal data (status update, DNS IP addr resolv.)
-   * @param forceUpdateStatus if true, forces status to update
+   * @param forceUpdate if true, forces refresh for all internal
    * @returns
    */
-  async update(forceUpdateStatus: boolean = false): Promise<void> {
-    if (Date.now() - this.#ipLastResolvedTime >= DNS_LOOKUP_INTERVAL_MS)
+  async update(forceUpdate: boolean = false): Promise<void> {
+    if (forceUpdate || (Date.now() - this.#ipLastResolvedTime >= DNS_LOOKUP_INTERVAL_MS)) {
       await this.#updateIPs();
+    }
 
     // Only get status via gamedig if there's no plugin/live connection
     if (!this.plugin || !this.plugin.authenticated)
       await this.getGamedigStatus(
-        forceUpdateStatus,
+        forceUpdate,
       );
 
   }
@@ -459,7 +460,7 @@ export default abstract class Server implements IAction {
     this._log.trace("updating ip addresses");
 
     try {
-      const ip = await resolveIPv4(this._options.public.host);
+      const ip = await tryResolveIPv4(this._options.public.host);
       if (ip) {
         if (ip != this.#publicIp)
           this._log.info({ ip: ip, oldIp: this.#publicIp }, "updated public ip");
@@ -474,7 +475,7 @@ export default abstract class Server implements IAction {
 
     if (this._options.internal?.host) {
       try {
-        const ip = await resolveIPv4(this._options.internal.host);
+        const ip = await tryResolveIPv4(this._options.internal.host);
         if (ip) {
           if (ip != this.#internalIp)
             this._log.info(

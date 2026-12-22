@@ -53,8 +53,10 @@ export async function resolveIPv4(host: string): Promise<string> {
     const lookup = await DNS.lookup(host, { verbatim: false, family: 4 })
     return lookup.address
 }
+
 /**
- * Attempts to resolve an IPv4 Address or returns null if not found.
+ * Attempts to resolve an IPv4 Address by first using operating system (DNS.lookup),
+ * failing that, looks up via DNS.resolve
  * 
  * @throws on any other DNS lookup error
  * 
@@ -67,8 +69,13 @@ export async function tryResolveIPv4(host: string): Promise<string|null> {
     try {
         return await resolveIPv4(host)
     } catch(err) {
-        if(err.code != "ENOTFOUND") throw err
-        return null
+        try {
+            const results = await DNS.resolve4(host)
+            return results[0]
+        } catch(err) {
+            if(err.code === "NOTFOUND") return null
+            throw err
+        }
     }
 }
 
