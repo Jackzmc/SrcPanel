@@ -10,7 +10,7 @@ export class VoiceManager {
   #log: PinoLogger;
   #server: Server;
 
-  #members: VoiceUser[];
+  #members: VoiceUser[] = [];
 
   constructor(server: Server) {
     this.#server = server;
