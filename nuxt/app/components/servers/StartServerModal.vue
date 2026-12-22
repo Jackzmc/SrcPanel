@@ -61,8 +61,8 @@
           <KeyValueRow label="Connect with">
             <code>connect {{ createResult.hostname }}:{{ createResult.port }}</code>
           </KeyValueRow>
-          <KeyValueRow v-if="createResult.type == 'source' || createResult.type == 'l4d2'" label="Create lobby with">
-            <code>mm_dedicated_force_servers {{ createResult.hostname }}:{{ createResult.port }}</code>
+          <KeyValueRow v-if="createResult.ip && (createResult.type == 'source' || createResult.type == 'l4d2')" label="Create lobby with">
+            <code>mm_dedicated_force_servers {{ createResult.ip }}:{{ createResult.port }}</code>
           </KeyValueRow>
         </KeyValueTable>
       </div>

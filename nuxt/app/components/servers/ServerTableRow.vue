@@ -97,6 +97,7 @@ const connectCommand = computed(() => {
 });
 
 const createLobbyCommand = computed(() => {
+  if(!props.server.ip) return null // No IP
   if(props.server.type == 'source' || props.server.type == 'l4d2')
     return `mm_dedicated_force_servers ${props.server.ip}:${props.server.port}`;
   return null
