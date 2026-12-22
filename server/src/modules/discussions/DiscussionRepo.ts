@@ -68,7 +68,7 @@ export async function getSubmissions(db: DBClient, discussionId: number): Promis
             res.choice_id, 
             opt.label
         FROM ${TABLE_PREFIX}_discussion_responses res 
-        LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(res.steamid, 9)) = u.steamid_part
+        LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(res.steamid, 9) = u.steamid_part
         LEFT JOIN ${TABLE_PREFIX}_discussion_options opt ON opt.id = res.choice_id
         WHERE res.discussion_id = ?`, 
         [ discussionId ]

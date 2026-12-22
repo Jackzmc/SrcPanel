@@ -79,7 +79,7 @@ COPY server server/
 
 RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile --offline
 WORKDIR /app/server
-RUN pnpm build
+RUN pnpm build && pnpm lint 
 RUN pnpm --filter=server --prod deploy /out
 
 
