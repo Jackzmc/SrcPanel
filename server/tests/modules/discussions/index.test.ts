@@ -16,8 +16,8 @@ describe("discussions repo", (t) => {
 
     beforeEach(async () => {
         await DB.execute(`DELETE FROM ${TABLE_PREFIX}_discussion_comments`)
-        await DB.execute(`DELETE FROM ${TABLE_PREFIX}_discussion_options`)
         await DB.execute(`DELETE FROM ${TABLE_PREFIX}_discussion_responses`)
+        await DB.execute(`DELETE FROM ${TABLE_PREFIX}_discussion_options`)
         await DB.execute(`DELETE FROM ${TABLE_PREFIX}_discussions`)
     })
 
