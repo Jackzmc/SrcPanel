@@ -16,7 +16,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         return reply.status(204).send()
     })
 
-    fastify.get('/notifications/sse', { sse: "only" }, async(req, reply) => {
+    fastify.get('/notifications/sse', { sse: "only", logLevel: "warn" }, async(req, reply) => {
         // Send any previous notifications
         const notifications = await req.user!.getNotifications()
         for(const notification of notifications) {
