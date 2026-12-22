@@ -80,7 +80,8 @@ export interface ServerData {
   id: string,
   name?: string,
   host?: string,
-  ip: string,
+  /** may be undefined if DNS fails */
+  ip?: string,
   port: number,
   /** @deprecated use 'game' */
   type?: string,
@@ -221,7 +222,8 @@ export interface APIListServersV1_Group {
 export interface APIListServersV1_Server {
   name?: string,
   host: string,
-  ip: string,
+  /** may be undefined if ip failed to reoslve */
+  ip?: string, 
   port: number,
   type: string,
   tags: string[],

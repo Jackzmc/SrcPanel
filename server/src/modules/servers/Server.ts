@@ -127,7 +127,7 @@ export default abstract class Server implements IAction {
   /** ms timestamp for when ips updated */
   #ipLastResolvedTime: number = 0;
 
-  #publicIp: string; // the resolved IP to show end users
+  #publicIp?: string; // the resolved IP to show end users. *SHOULD* always exist, unless DNS resolution fails
   #internalIp?: string; // the resolved IP to use if set for internal requests (status) instead of internal
 
   #ws: WebsocketManager;
@@ -261,7 +261,7 @@ export default abstract class Server implements IAction {
     return this._options.public.host;
   }
   /** The resolved public IP of server */
-  get ip(): string {
+  get ip(): string | undefined {
     return this.#publicIp;
   }
   get port(): number {
