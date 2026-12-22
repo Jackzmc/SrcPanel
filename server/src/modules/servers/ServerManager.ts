@@ -20,7 +20,7 @@ import { loadGroups } from './groups/index.js';
 import Logger from '#/util/logger.js'
 import { METRIC_SERVERS_LIVE_AUTH_COUNT } from '../../modules/metrics/prometheus.js';
 import User from '../users/User.js';
-import Type, { OmitAction } from 'typebox';
+import Type from 'typebox';
 const log = Logger.child({ name: "ServerManager" })
 const liveLog = log.child({ name: "ServerManager/Live" })
 

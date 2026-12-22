@@ -77,9 +77,7 @@ export default class CacheManager {
     try {
       db.prepare(`ALTER TABLE cache DROP COLUMN type`).run()
       db.prepare(`ALTER TABLE cache ADD COLUMN data_version INT NOT NULL DEFAULT 0`).run()
-    } catch(err) {
-
-    }
+    } catch {}
   }
 
 

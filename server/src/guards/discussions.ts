@@ -9,7 +9,7 @@ export const GUARD_REQUIRE_DISCUSSION = {
   },
   prehandler(): preHandlerAsyncHookHandler {
     return async (req: FastifyRequest, reply: FastifyReply) => {
-        let { id } = req.params as { id: string }
+        const { id } = req.params as { id: string }
         if (!id) {
           return sendMissingParamError(reply, "id", "missing discussion id parameter")
         }

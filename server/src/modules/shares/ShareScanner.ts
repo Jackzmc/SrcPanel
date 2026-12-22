@@ -10,8 +10,6 @@ import TaskManager from '#/modules/tasks/TaskManager.js'
 import EventEmitter from 'node:events'
 import { METRIC_SHARE_SCAN_COUNT } from '#/modules/metrics/prometheus.js'
 
-import ps from 'node:process'
-
 /** Interval that scans are scheduled to run */
 const SCAN_INTERVAL_MINS = 60 // every hr
 /** The time at which an addon is considered stale and is to be re-checked */

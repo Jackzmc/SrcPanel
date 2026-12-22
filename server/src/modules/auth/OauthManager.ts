@@ -1,7 +1,6 @@
 import { OauthProviderUser, type OauthAuthData } from './OauthProvider.js';
 import AuthManager from "./AuthManager.js";
 import ConfigManager, { RegisteredProvider } from "../ConfigManager.js";
-import assert from "node:assert";
 import type { OauthProviderData, OauthProviderId, UserOauthProviders } from '@srcpanel/common/User';
 import { TABLE_PREFIX, type DBPool } from '../../core/database.js';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';

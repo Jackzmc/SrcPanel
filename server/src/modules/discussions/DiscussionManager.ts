@@ -142,7 +142,7 @@ export default class DiscussionManager {
 
             // Calculate counts
             if('choice' in entry) {
-                let option = options.get(entry.choice.id)
+                const option = options.get(entry.choice.id)
                 if(!option) throw new Error("submission for option that does not exist")
                 option.count++
                 option.percent = elgibleVoters > 0 ? option.count / elgibleVoters : 0

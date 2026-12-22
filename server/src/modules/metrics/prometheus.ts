@@ -1,7 +1,6 @@
 import PromClient, { Counter, Gauge } from '@platformatic/prom-client'
 import FastifyMetrics from 'fastify-metrics'
 import { FastifyInstance } from 'fastify';
-import { exec } from 'node:child_process';
 import Logger from '#/util/logger.js'
 import { getPanelBranchVersion } from '../../util/version.js';
 

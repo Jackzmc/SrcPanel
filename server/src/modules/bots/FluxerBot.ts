@@ -1,4 +1,4 @@
-import { CategoryChannel, Client, Guild, GuildMember, User, VoiceChannel } from '@fluxerjs/core';
+import { CategoryChannel, Client, Guild, VoiceChannel } from '@fluxerjs/core';
 import ServerManager from '../servers/ServerManager.js';
 import { GatewayVoiceStateUpdateDispatchData, APIGuildMember, ChannelType, GatewayOpcodes, GatewayPresenceUpdateData } from '@fluxerjs/types'
 import type { VoiceUser } from '@srcpanel/common/Server';

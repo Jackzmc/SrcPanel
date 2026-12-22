@@ -1,7 +1,4 @@
 import mysql, { type Connection, type Pool } from 'mysql2/promise'
-import Logger from '#/util/logger.js'
-
-const log = Logger.child({ name: "db" })
 
 export const MAIN_DB = process.env.MYSQL_DB ?? 'left4dead2'
 

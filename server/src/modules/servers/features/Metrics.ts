@@ -7,7 +7,6 @@ import DockerServer from "../docker/DockerServer.js";
 import { ContainerStats } from "dockerode";
 import { Server_Metric, Server_MetricFull } from "@srcpanel/common/ServerWebsocket";
 import { METRIC_SERVERS_UPTIME } from "../../../modules/metrics/prometheus.js";
-import Logger, { type PinoLogger } from '#/util/logger.js'
 
 
 // The maximum number of statistics to hold

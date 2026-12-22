@@ -20,7 +20,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       let limit = Number(req.query.limit) || RECENT_DEFAULT_LIMIT
       if (limit < 0 || limit > 100) limit = RECENT_DEFAULT_LIMIT
 
-      let page = req.query.page && parseInt(req.query.page) || 1
+      const page = req.query.page && parseInt(req.query.page) || 1
 
       const recentResults = await PlayerManager.instance.getRecent({ 
         server: req.params.server,

@@ -1,7 +1,6 @@
 import type {
   ClientOutPayload,
   Server_Status,
-  ServerOutPacket,
   ServerOutPayload,
 } from "@srcpanel/common/ServerWebsocket";
 import type SocketClientUser from "./WebsocketClient.js";

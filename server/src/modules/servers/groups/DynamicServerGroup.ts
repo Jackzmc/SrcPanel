@@ -150,7 +150,7 @@ export class DynamicServerGroup extends BaseDynamicServerGroup {
         // Try to stop, ignore errors
         try {
             await server.ContainerInstance.stop(true)
-        } catch(_) {
+        } catch {
 
         }
         delete this.servers[server.id]

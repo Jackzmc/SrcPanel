@@ -6,8 +6,6 @@ import Server from "../Server.js";
 import { ListGroupConfig_Server } from "../groups/index.js";
 import User from "../../users/User.js";
 
-const sleep = (time: number) => new Promise(res => setTimeout(res, time));
-
 /**
  * Standalone server, that is managed externally
  */

@@ -46,7 +46,7 @@ export default class ShareDatabase {
             db.pragma('journal_mode = WAL');
             return db
         }catch(err) {
-            throw new Error(`Could not open database file at \"${filename}\"`, { cause: err })
+            throw new Error(`Could not open database file at "${filename}"`, { cause: err })
         }
     }
 
