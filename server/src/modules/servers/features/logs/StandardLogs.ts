@@ -6,7 +6,7 @@ import { resolve } from "path";
 
 export default class StandardLogs extends Logs {
     #logPath: string
-    #available: boolean
+    #available: boolean = false
 
     constructor(server: Server, logPath: string) {
         super(server)

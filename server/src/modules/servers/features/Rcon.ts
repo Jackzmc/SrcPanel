@@ -6,13 +6,14 @@ import { CommandResultType } from "@srcpanel/common/Live";
 import type { GAME_TYPE } from "@srcpanel/common/Server";
 
 export default class RconFeature extends Feature implements IAction {
-    #client: Rcon
-    #available: boolean
-    #connected: boolean
+    #client?: Rcon
+    #available: boolean = false
+    #connected: boolean = false
 
     #options: RconOptions
     constructor(server: Server, options: RconOptions) {
       super("Rcon", server)
+      this.#options = options
     }
 
     get available() {
@@ -61,11 +62,12 @@ export default class RconFeature extends Feature implements IAction {
     }
 
     async disconnect() {
-        await this.#client.end()
+        await this.#client?.end()
         this.#connected = false
     }
 
     async performAction(command: string, namespace = "default"): Promise<ActionResponse> {
+      if(!this.#client) throw new Error("Client not initaliazed")
       let cmd: string|null
       if(namespace === "builtin") {
         cmd = getFallbackCommandForbuiltin(this._server.game as GAME_TYPE, command)

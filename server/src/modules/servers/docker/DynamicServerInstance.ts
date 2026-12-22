@@ -5,7 +5,7 @@ import DockerServer from "./DockerServer.js"
 export default class DynamicServerInstance {
     #template: DockerTemplateConfig
     #publicIp: string
-    #internalIp: string
+    #internalIp?: string
     #port: number
     #container: Container
     #server: DockerServer | null = null

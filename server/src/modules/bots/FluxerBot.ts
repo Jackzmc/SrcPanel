@@ -20,8 +20,8 @@ export class FluxerBot {
   #channelData: Map<string, ChannelData>
   #oldState: Map<APIGuildMember, GatewayVoiceStateUpdateDispatchData> = new Map()
 
-  #category: CategoryChannel
-  #guild: Guild
+  #category: CategoryChannel | null = null
+  #guild: Guild | null = null
 
   #categoryId: string
 
@@ -58,7 +58,7 @@ export class FluxerBot {
   }
 
   async #onVoiceStateUpdate(data: GatewayVoiceStateUpdateDispatchData) {
-    if (data.guild_id != this.#category.guildId) return
+    if (!this.#category || data.guild_id != this.#category.guildId) return
 
     const newState = data
     if (!newState.member) return
@@ -123,6 +123,7 @@ export class FluxerBot {
   }
 
   async #findExisting(reverseMap: Map<string, string>) {
+    if(!this.#guild || !this.#category) return
     // Delete any non existent servers and create reverse mapping
     const channels = this.#guild.channels
     for (const [id, channel] of channels.entries()) {
@@ -160,6 +161,7 @@ export class FluxerBot {
   }
 
   async #createMissing(reverseMap: Map<string, string>) {
+    if(!this.#guild || !this.#category) return
     // Create any missing servers
     let pos = 0
     for (const server of this.#servers.getAll()) {

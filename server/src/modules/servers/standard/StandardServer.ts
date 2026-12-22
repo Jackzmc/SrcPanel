@@ -12,8 +12,8 @@ const sleep = (time: number) => new Promise(res => setTimeout(res, time));
  * Standalone server, that is managed externally
  */
 export default class StandardServer extends Server implements IAction {
-    #startTime: number | null
-    #cvars: Record<string, string>
+    #startTime: number | null = null
+    #cvars: Record<string, string> = {}
 
     constructor(group: ServerGroup<Server>, server: ListGroupConfig_Server) {
         super(group, server, new GameDig({

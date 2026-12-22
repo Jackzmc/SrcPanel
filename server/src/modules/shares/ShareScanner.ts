@@ -30,7 +30,7 @@ export default class ShareScanner {
     #job: DefinedTask
     
     #event: EventEmitter
-    #promise: Promise<void>
+    #promise?: Promise<void>
     #scanStart?: number = undefined
 
     constructor(share: ShareInfo, db: ShareDatabase, steam: SteamAPI, event: EventEmitter) {

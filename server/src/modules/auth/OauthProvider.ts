@@ -49,9 +49,9 @@ export class TokenInvalid extends Error {
 export class OauthProviderUser {
     #oauth: OauthConfig
     #providerName: string
-    #steamid2: string
-    #authData: OauthAuthData | null
-    #userData: OauthProviderData | null
+    #steamid2: string | null = null
+    #authData: OauthAuthData | null = null
+    #userData: OauthProviderData | null = null
     #authManager: AuthManager
 
     constructor(providerName: string, oauthData: OauthConfig, authManager: AuthManager) {

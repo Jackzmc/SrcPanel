@@ -24,7 +24,7 @@ export default class DiscussionManager {
     // Holds unarchived discussions
     #discussions = new Map<number, Discussion>()
 
-    #fetchJob: DefinedTask
+    #fetchJob?: DefinedTask
 
 
     constructor(db: Pool, authmngr: AuthManager, jobs?: TaskManager) {

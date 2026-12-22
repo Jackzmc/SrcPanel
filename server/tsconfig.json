@@ -3,8 +3,6 @@
         "preserveSymlinks": true,
         "skipLibCheck": true,
         "module": "nodenext",
-        "esModuleInterop": true,
-        "allowSyntheticDefaultImports": true,
         "target": "es2025",
         "noImplicitAny": false,
         "moduleResolution": "nodenext",
@@ -23,10 +21,11 @@
         "strictNullChecks": true,
         // eventually set to true - need to redo all errors
         "useUnknownInCatchVariables": false,
-        "strictPropertyInitialization": false,
+        "strictPropertyInitialization": true,
         "verbatimModuleSyntax": false,
         "rewriteRelativeImportExtensions": false,
-        "preserveConstEnums": true
+        "preserveConstEnums": true,
+        "strict": true,
         // "incremental": true
     },
     "include": [

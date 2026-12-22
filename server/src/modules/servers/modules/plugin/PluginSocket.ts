@@ -4,6 +4,7 @@ import Server from '../../Server.js'
 import BufferReader from '../../../BufferReader.js'
 import { METRIC_SERVERS_LIVE_RECORDS_RECV, METRIC_SERVERS_LIVE_RECORDS_SENT } from '../../../metrics/prometheus.js'
 import Logger, { type PinoLogger } from '../../../../util/logger.js'
+import assert from 'assert'
 
 /** How long to wait in milliseconds for a command response payload to be received */
 const RESPONSE_TIMEOUT_MS = 1000 * 60
@@ -13,7 +14,7 @@ const MIN_REFRESH_TIME_MS = 1000 * 60 * 60
 export default class PluginSocket {
   #socket: Socket
   #server: Server | null = null
-  #log: PinoLogger
+  #log!: PinoLogger
 
   #cmdId: number = 0
 

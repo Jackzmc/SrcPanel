@@ -35,16 +35,16 @@ export default class CustomServerBuilder {
     #steam: SteamAPI
     #group: CustomServerGroup
 
-    #eventCallback: CreateCallback
+    #eventCallback?: CreateCallback
 
-    #id: string
-    #name: string
-    #options: CustomServerOptions
+    #id?: string
+    #name?: string
+    #options?: CustomServerOptions
     #variables: Record<string, string|number|boolean|undefined> = {}
 
-    #root: string
+    #root?: string
 
-    #server: DockerServer
+    #server?: DockerServer
     #progress = { current: 0, total: 0 }
     #user: User | null = null
     constructor(steam: SteamAPI, group: CustomServerGroup) {
@@ -69,7 +69,7 @@ export default class CustomServerBuilder {
     async #cleanup() {
         log.debug({}, "cleaning up builder for", this.#id)
         try {
-            await rmdir(this.#root)
+            if(this.#root) await rmdir(this.#root)
             if(this.#server) {
                 await this.#group.removeServer(this.#server)
             }
@@ -127,6 +127,7 @@ export default class CustomServerBuilder {
     }
 
     async #initFolders() {
+        if(!this.#root) return
         this.#notify("INIT_FOLDERS", "Creating folders")
         await mkdir(this.#root)
         await mkdir(path.join(this.#root, "addons"))
@@ -170,7 +171,8 @@ export default class CustomServerBuilder {
 
     async #installPlugins() {
         this.#notify("INSTALL_PLUGINS", "Resolving plugins and dependencies")
-        if(!this.#options.pluginsIds) return
+        if(!this.#options?.pluginsIds) return
+        if(!this.#root) return
         const pluginRepo: Record<string, SMPluginMeta> = JSON.parse(await readFile(path.join(PLUGIN_REPO_FOLDER_LOCATION!, "plugins.json"), 'utf-8'))
         const plugins: Record<string, SMPluginMeta|true> = {}
         log.debug(`resolving ${this.#options.pluginsIds.length} plugins`)
@@ -204,7 +206,8 @@ export default class CustomServerBuilder {
 
     async #installAddons() {
         this.#notify("INSTALL_ADDONS", "Resolving workshop files")
-        if(!this.#options.workshopIds) return
+        if(!this.#options?.workshopIds) return
+        if(!this.#root) return
         const details: WorkshopItem[] = []
         for(const wsId of this.#options.workshopIds) {
             this.#steam.addToWSResolveQueue(Number(wsId), (item) => {
@@ -222,6 +225,8 @@ export default class CustomServerBuilder {
 
     async #applyTemplates() {
         this.#notify("SETUP_CONFIGS", "Setting up server configurations")
+        if(!this.#options?.workshopIds) return
+        if(!this.#root) return
         const prefixLen = TEMPLATE_FOLDER_LOCATION.length + 1 // +1 to add trailign slash
         for(const dirent of await readdir(TEMPLATE_FOLDER_LOCATION, { recursive: true, withFileTypes: true })) {
             if(!dirent.isFile()) continue
@@ -251,6 +256,7 @@ export default class CustomServerBuilder {
 
     async #registerServer() {
         this.#notify("PROVISION_SERVER", "Provisioning server")
+        if(!this.#root || !this.#name) throw new Error("Missing root")
         const server = await this.#group.createNewServer(this.#name, this.#user, [
             `${path.join(this.#root, 'cfg')}:/server/cfg`,
             `${path.join(this.#root, 'addons')}:/server/addons`,

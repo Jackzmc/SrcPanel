@@ -12,10 +12,10 @@ const MAX_BUFFER_LINES = 40
 
 export default class DockerLogs extends Logs {
   #container: Container
-  #lastLogTime: Date
+  #lastLogTime?: Date
   // line buffer
   #line: string = ""
-  #reader: NodeJS.ReadableStream | null
+  #reader: NodeJS.ReadableStream | null = null
   #log: PinoLogger
 
   constructor(server: Server, container: Container) {
@@ -111,7 +111,7 @@ export default class DockerLogs extends Logs {
 
         // Ignore any logs in the past. When the service restarts, docker for some reason sends the entire log history, which will be in the past, ignore it.
         // new Date() returns NaN if no timestamp, but TS doesn't like - so isDate() here:
-        if (isDate(timestamp) && timestamp >= this.#lastLogTime) {
+        if (!this.#lastLogTime || isDate(timestamp) && timestamp >= this.#lastLogTime) {
           const msg = line.substring(spaceKeyIndex + 1)
           this.pushLine(stripAnsi(msg), timestamp)
           this.#lastLogTime = timestamp

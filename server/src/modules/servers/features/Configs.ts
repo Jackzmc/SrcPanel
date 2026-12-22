@@ -14,7 +14,7 @@ export interface CommitOptions {
 
 export default class ConfigsFeature extends Feature {
     #cfgDir: string
-    #available: boolean
+    #available: boolean = false
     #git: SimpleGit | null = null
     constructor(server: Server, configDir: string) {
       super("Configs", server)
