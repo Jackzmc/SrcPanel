@@ -79,7 +79,7 @@ export async function getBans(db: DBClient, options: GetBanOptions): Promise<Lis
             b.steamid,
             u1.last_name as client_name,
             (SELECT COUNT(*) FROM ban_appeals a WHERE a.ban_id = b.id) appeal_count,
-            (SELECT COUNT(*) FROM notes n WHERE SUBSTRING(n.steamid, 9)) = SUBSTRING(b.steamid, 9))) client_notes_count,
+            (SELECT COUNT(*) FROM notes n WHERE SUBSTRING(n.steamid, 9) = SUBSTRING(b.steamid, 9)) client_notes_count,
             b.executor,
             u2.last_name as executor_name
         FROM bans b
