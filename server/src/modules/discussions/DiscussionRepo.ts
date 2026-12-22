@@ -174,7 +174,7 @@ export async function createDiscussion(db: DBClient, creatorSteamId: string, tit
     return r.insertId
 }
 
-export async function clearOptions(db: DBClient, discussionId: Number) {
+export async function clearOptions(db: DBClient, discussionId: number) {
     await db.query<ResultSetHeader>(
         `DELETE FROM ${TABLE_PREFIX}_discussion_options
         WHERE discussion_id = ?`,

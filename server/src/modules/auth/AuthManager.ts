@@ -45,7 +45,7 @@ interface CacheData {
     v: number,
     timestamp_ms: number,
     admins: Map<number, AdminData>,
-    adminIdMap: Map<BigInt, number>,
+    adminIdMap: Map<bigint, number>,
     groups: Map<number, AdminGroup>
 }
 
@@ -55,7 +55,7 @@ export default class AuthManager {
     #db: Pool
     #admins: Map<number, AdminData> = new Map()
     // SteamID as key doesn't work as it does not compare by value
-    #adminIdMap: Map<BigInt, number> = new Map()
+    #adminIdMap: Map<bigint, number> = new Map()
     #groups: Map<number, AdminGroup> = new Map()
 
     #steam: SteamAPI
@@ -481,7 +481,7 @@ export default class AuthManager {
             LEFT JOIN view_${TABLE_PREFIX}_user u ON SUBSTRING(a.identity, 9) = u.steamid_part 
         `)
         const admins: Map<number, AdminData> = new Map()
-        const adminIdMap: Map<BigInt, number> = new Map()
+        const adminIdMap: Map<bigint, number> = new Map()
         for(const row of rows) {
             const steamid = new SteamID(row.identity)
             let adminId = adminIdMap.get(steamid.getBigIntID())

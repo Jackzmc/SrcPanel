@@ -131,6 +131,8 @@ declare module 'fastify' {
   export interface FastifyReply {
     api: ReturnType<typeof generateResponseAPI>
   }
+  //eslint-disable-next-line @typescript-eslint/no-wrapper-object-types 
+  //eslint-disable-next-line @typescript-eslint/no-empty-object-type
   interface Session extends CustomFastifySession { }
 }
 
