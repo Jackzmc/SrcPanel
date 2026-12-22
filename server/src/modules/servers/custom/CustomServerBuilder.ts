@@ -40,7 +40,7 @@ export default class CustomServerBuilder {
     #id: string
     #name: string
     #options: CustomServerOptions
-    #variables: Record<string, string|number|boolean> = {}
+    #variables: Record<string, string|number|boolean|undefined> = {}
 
     #root: string
 
@@ -243,6 +243,7 @@ export default class CustomServerBuilder {
 
     #applyTemplate(content: string): string {
         for(const [key, replacement] of Object.entries(this.#variables)) {
+            if(!replacement) continue
             content = content.replace(`%${key}%/g`, replacement.toString())
         }
         return content

@@ -244,7 +244,7 @@ export interface APICreateGroupInstanceResult_Ok {
     name?: string,
     serverId: string,
     hostname?: string,
-    ip: string,
+    ip?: string,
     port: number,
     type: string
 }

@@ -51,7 +51,7 @@ export default abstract class BaseDynamicServerGroup extends ServerGroup<DockerS
         const publicHost = BaseDynamicServerGroup.formatTemplateVar(this.ServerTemplate.host ?? "%ip%", vars)
         const name = this.ServerTemplate.name && BaseDynamicServerGroup.formatTemplateVar(this.ServerTemplate.name ?? "", vars)
         /// This is where server template gets applied
-        log.debug({}, "registerInstance", this.ServerTemplate, publicHost)
+        log.debug({ publicHost, internalIp: instance.InternalIp }, "registerInstance")
         const server = new DockerServer(this, {
             id,
             name,
@@ -60,15 +60,15 @@ export default abstract class BaseDynamicServerGroup extends ServerGroup<DockerS
                 port: instance.Port
             },
             internal: {
-                host: instance.InternalIp
+                host: instance.InternalIp,
             },
             game: this.Game!, // is required and checked in groups/index
             tags: this.ServerTemplate.tags ?? [],
             activityId: this.ServerTemplate.activityId,
             sortOrder: this.ServerTemplate.sortOrder
         }, instance)
-        instance.setServer(server)
         await server.Init()
+        instance.setServer(server)
         this.servers[id] = server
         return server
     }
