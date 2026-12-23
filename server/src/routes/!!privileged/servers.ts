@@ -60,7 +60,8 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       sources: {
         gamedig,
         live
-      }
+      },
+      internalHost: server.internalHost
     }
   })
 

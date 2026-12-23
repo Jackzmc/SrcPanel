@@ -285,5 +285,6 @@ export type BulkActionResult = "failed" | "success" | "no_permission" | "invalid
 export interface APIDetailedStatus {
   /** The current *active* source's data */
   status: ServerStatus | null,
-  sources: Record<ServerStatusSource, ServerStatusData | null>
+  sources: Record<ServerStatusSource, ServerStatusData | null>,
+  internalHost?: string
 }

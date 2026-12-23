@@ -286,7 +286,7 @@ export default abstract class Server implements IAction {
    * The internal host (domain/ip + port) of server 
    * If no internal hostname or port set, uses public hostname or port
   */
-  get #internalHost(): string {
+  get internalHost(): string {
     return `${this.#internalHostname}:${this.#internalPort}`
   }
 
@@ -532,7 +532,9 @@ export default abstract class Server implements IAction {
     } catch (err: any) {
       // this._log.trace({ id: this.id, host, port, type }, "gamedig", err.stack)
       if (!err.message.includes("Failed all ")) {
-        this._log.error({ err, host: this.#internalHost }, `gamedig error`);
+        this._log.error({ err, host: this.internalHost }, `gamedig error`);
+      } else {
+        this._log.debug({ host: this.internalHost }, "gamedig unreachable")
       }
       return null
     }
