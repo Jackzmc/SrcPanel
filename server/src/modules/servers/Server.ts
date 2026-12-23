@@ -117,7 +117,7 @@ export default abstract class Server implements IAction {
 
   protected _status: ServerStatus;
   protected _online: boolean = false;
-  protected _lastRefresh: number | null = null;
+  protected _lastGamedigRefresh: number | null = null;
   protected _gameVersion: string | null = null;
   protected _appId: number | null = null;
 
@@ -230,11 +230,9 @@ export default abstract class Server implements IAction {
   get metrics(): MetricsFeature {
     return this._metrics;
   }
-
   get ws(): WebsocketManager {
     return this.#ws
   }
-
   get voice(): VoiceManager {
     return this.#voice
   }
@@ -446,11 +444,23 @@ export default abstract class Server implements IAction {
     }
 
     // Only get status via gamedig if there's no plugin/live connection
-    if (!this.plugin || !this.plugin.authenticated)
-      await this.getGamedigStatus(
-        forceUpdate,
-      );
-
+    if (!this.plugin || !this.plugin.authenticated) {
+      const now = Date.now();
+      if(forceUpdate || !this._lastGamedigRefresh || now - this._lastGamedigRefresh > MIN_REFRESH_TIME) {
+        this.updateStatus(
+          await this.getGamedigStatus(),
+          "gamedig"
+        )
+        this._online = this.status.data != null;
+        this._lastGamedigRefresh = now;
+      }
+      if (
+        !forceUpdate &&
+        this._lastGamedigRefresh &&
+        now - this._lastGamedigRefresh < MIN_REFRESH_TIME
+      )
+      this._lastGamedigRefresh = now;
+    }
   }
 
   /**
@@ -497,20 +507,9 @@ export default abstract class Server implements IAction {
 
   /**
    * Gets the latest status from gamedig (query protocol)
-   * @param forceUpdate if true, always fetch, otherwise only fetches within MIN_REFRESH_TIME
-   * @returns 
+   * @returns status or null
    */
-  protected async getGamedigStatus(
-    forceUpdate: boolean,
-  ) {
-    const now = Date.now();
-    if (
-      !forceUpdate &&
-      this._lastRefresh &&
-      now - this._lastRefresh < MIN_REFRESH_TIME
-    )
-      return;
-    this._lastRefresh = now;
+  async getGamedigStatus() {
     try {
       const state = await this.#gamedig.query({
         type: this.game,
@@ -521,24 +520,21 @@ export default abstract class Server implements IAction {
         attemptTimeout: 5000,
       });
       const raw = state.raw as any;
-      this.updateStatus(
-        {
-          players: state.players
-            .filter((p) => p.name && p.name.length > 0) // Some names are just "", assumingly bots?
-            .map((p) => p.name!),
-          maxplayers: state.maxplayers,
-          map: state.map,
-          gamemode: raw.tags ? raw.tags[0] : undefined,
-        },
-        "gamedig",
-      );
-      this._online = true;
+      const status = {
+        players: state.players
+          .filter((p) => p.name && p.name.length > 0) // Some names are just "", assumingly bots?
+          .map((p) => p.name!),
+        maxplayers: state.maxplayers,
+        map: state.map,
+        gamemode: raw.tags ? raw.tags[0] : undefined,
+      }
+      return status
     } catch (err: any) {
       // this._log.trace({ id: this.id, host, port, type }, "gamedig", err.stack)
       if (!err.message.includes("Failed all ")) {
         this._log.error({ err, host: this.#internalHost }, `gamedig error`);
       }
-      this.updateStatus(null, "gamedig");
+      return null
     }
   }
 
