@@ -615,16 +615,17 @@ export default class AuthManager {
      * @param steamid2 
      * @returns 
      */
-    public async getProfileData(steamid2: string): Promise<UserProfileData|null> {
-        const [rows] = await this.#db.query<RowDataPacket[]>(
-            `SELECT * FROM panel_user_data 
-            WHERE steamid = ? LIMIT 1`, 
-            [ steamid2 ]
+    public async getProfileData(steamid: SteamID): Promise<UserProfileData|null> {
+        const [rows] = await this.#db.query<RowDataPacket[]>(`
+            SELECT birth_date,birth_month 
+            FROM panel_user_data 
+            WHERE SUBSTRING(steamid,9) = SUBSTRING(?,9) LIMIT 1`, 
+            [ steamid.getSteam2RenderedID() ]
         )
         if(rows.length == 0) return null
         return {
-            birthDate: rows[0].birth_date,
-            birthMonth: rows[0].birth_month
+            birthDate: parseInt(rows[0].birth_date),
+            birthMonth: parseInt(rows[0].birth_month)
         }
     }
     

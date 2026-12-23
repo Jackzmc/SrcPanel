@@ -3,7 +3,6 @@ import SteamID from 'steamid';
 import { APIListPlayersResponse, APIUserDetails, PlayerRecentEntry, UserNameEntry, UserProfileData } from '@srcpanel/common/User';
 import { GUARD_REQUIRE_PLAYER } from '../../guards/users.js';
 import PlayerManager from '../../modules/users/PlayerManager.js';
-import TaskManager from '../../modules/tasks/TaskManager.js';
 
 
 const RECENT_DEFAULT_LIMIT = 25
@@ -74,12 +73,16 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     }
   })
 
-  fastify.get('/:steamid/profile', async (req: FastifyRequest<{ Params: { steamid: string } }>, reply): Promise<UserProfileData> => {
-    const profile = await fastify.authmngr.getProfileData(req.params.steamid)
-    if (!profile) throw reply.api.errors.notFound("PROFILE", "User has no profile data")
-    reply.header("cache-control", "max-age 86400,stale-while-revalidate 0")
-    return profile
-  })
+  fastify.get(
+    '/:steamid/profile', 
+    { preHandler: [ GUARD_REQUIRE_PLAYER.prehandler() ]},
+    async (req, reply): Promise<UserProfileData> => {
+      const steamid = GUARD_REQUIRE_PLAYER.getSteamID(req)
+      const profile = await fastify.authmngr.getProfileData(steamid)
+      if (!profile) throw reply.api.errors.notFound("PROFILE", "User has no profile data")
+      reply.header("cache-control", "max-age 86400,stale-while-revalidate 0")
+      return profile
+    })
 
   fastify.get('/:steamid/names', async (req: FastifyRequest<{ Params: { steamid: string } }>, reply): Promise<UserNameEntry[]> => {
     const names = await fastify.users.getUserNameHistory(req.params.steamid)
@@ -134,7 +137,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         result.meta.includes.admin = true
       }
       if (includes.includes("profile")) {
-        const profile = await fastify.authmngr.getProfileData(req.params.steamid)
+        const profile = await fastify.authmngr.getProfileData(player.steamid)
         result.profile = profile
         result.meta.includes.profile = true
       }

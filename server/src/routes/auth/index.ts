@@ -34,7 +34,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     })
 
     fastify.get('/profile', async(req, reply): Promise<UserData<UserPrivilegeCode[]>> => {
-        const profile = await fastify.authmngr.getProfileData(req.user!.steamid2)
+        const profile = await fastify.authmngr.getProfileData(req.user!.steamid)
         return {
             profile,
             user: req.session.user,
