@@ -3,7 +3,7 @@ on:
   push:
     paths:
       - 'nuxt/**'
-      - 'common-types/**'
+      # - 'common-types/**'
       - '.forgejo/workflows/ui.yaml'
       - Dockerfile
       - pnpm-*.yml

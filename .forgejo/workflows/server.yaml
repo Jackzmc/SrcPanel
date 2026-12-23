@@ -3,7 +3,7 @@ on:
   push:
     paths:
       - 'server/**'
-      - 'common-types/**'
+      # - 'common-types/**'
       - '.forgejo/workflows/server.yaml'
       - Dockerfile
       - pnpm-*.yml
