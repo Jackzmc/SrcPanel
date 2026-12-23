@@ -5,9 +5,9 @@ export interface VoiceUser {
   name: string,
 }
 
-export type ServerStatusSource = "" | "live" | "gamedig"
+export type ServerStatusSource = "live" | "gamedig"
 export interface ServerStatus {
-  source?: ServerStatusSource,
+  source: ServerStatusSource | null,
   data: ServerStatusData | null,
   lastStatusTime: number | null,
   lastEmptyTime: number | null
@@ -15,8 +15,8 @@ export interface ServerStatus {
 export interface ServerStatusData {
   players: string[],
   maxplayers: number,
-  map: string,
-  gamemode: string,
+  map: string | null,
+  gamemode: string | null,
 }
 
 export interface ComputeStats {
@@ -278,3 +278,12 @@ export interface APICreateGroupInstanceResult_ErrorMemory {
 }
 
 export type BulkActionResult = "failed" | "success" | "no_permission" | "invalid"
+
+/**
+ * API endpoint mostly for diagnostics that shows all sources
+ */
+export interface APIDetailedStatus {
+  /** The current *active* source's data */
+  status: ServerStatus | null,
+  sources: Record<ServerStatusSource, ServerStatusData | null>
+}

@@ -178,8 +178,8 @@ export default class MetricsFeature extends Feature {
         const live = this._server.plugin.liveStatus!
         const difficulty = this._server.plugin?.liveStatus?.game?.difficulty
         const labels = {
-          map: this._server.status.data?.map, 
-          gamemode: this._server.status.data?.gamemode,
+          map: this._server.status.data?.map || undefined, 
+          gamemode: this._server.status.data?.gamemode || undefined,
           difficulty: difficulty?.valueOf().toString(),
           difficulty_str: difficulty ? GAME_DIFFICULTY_STRINGS[difficulty]! : undefined
         }

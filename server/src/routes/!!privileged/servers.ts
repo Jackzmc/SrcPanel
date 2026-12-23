@@ -2,7 +2,7 @@ import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import { RowDataPacket } from 'mysql2';
 import { join } from 'path';
 import { readFile } from 'fs/promises';
-import { ServerDetailed, ServerInfo } from '@srcpanel/common/Server';
+import { ServerDetailed, ServerInfo, type APIDetailedStatus } from '@srcpanel/common/Server';
 import { UserPrivilegeCode } from '@srcpanel/common/Privileges';
 import { TABLE_PREFIX } from '../../core/database.js';
 
@@ -41,6 +41,26 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       live: server.plugin?.liveStatus,
       voiceMembers: server.voice.members,
       configs
+    }
+  })
+
+  fastify.get('/:id/status', async (req: FastifyRequest<{ Params: { id: 'string' } }>, reply): Promise<APIDetailedStatus> => {
+    const server = fastify.servers.getServer(req.params.id)
+    if (!server) throw reply.api.errors.notFound("SERVER")
+    const [code, granted] = req.user!.requirePermission("servers.view", { resourceId: server.id })
+    if (!granted) throw reply.api.errors.noPermission(code, "You do not have permission to view this server")
+    
+    // Get active status first, before gamedig overwrites
+    const status = server.status
+    const gamedig = await server.getGamedigStatus()
+    const live = server.plugin.status
+
+    return {
+      status,
+      sources: {
+        gamedig,
+        live
+      }
     }
   })
 

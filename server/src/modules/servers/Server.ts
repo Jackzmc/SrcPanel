@@ -164,7 +164,7 @@ export default abstract class Server implements IAction {
     // }
     this._status = {
       data: null,
-      source: "",
+      source: null,
       lastStatusTime: null,
       lastEmptyTime: null,
     };
@@ -509,7 +509,7 @@ export default abstract class Server implements IAction {
    * Gets the latest status from gamedig (query protocol)
    * @returns status or null
    */
-  async getGamedigStatus() {
+  async getGamedigStatus(): Promise<ServerStatusData | null> {
     try {
       const state = await this.#gamedig.query({
         type: this.game,

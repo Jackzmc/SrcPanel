@@ -62,6 +62,16 @@ export default class PluginFeature extends Feature implements IAction {
       return this.#liveCache
     }
 
+    get status(): ServerStatusData | null {
+        if(!this.#liveCache) return null
+        return {
+            players: Object.values(this.#liveCache.clients).map(c => c.name),
+            maxplayers: this.#liveCache.game?.maxplayers ?? 0,
+            map: this.#liveCache.game?.map ?? null,
+            gamemode: this.#liveCache.game?.gamemode ?? null
+        }
+    }
+
     /** The PluginSocket instance this feature belongs to */
     get Socket() {
         return this.#socket
