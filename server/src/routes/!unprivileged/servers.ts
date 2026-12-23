@@ -128,7 +128,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
       server.ws.onRequest(client, json)
     })
 
-    await server.update(true)
+    await server.update(false)
 
   })
 }
