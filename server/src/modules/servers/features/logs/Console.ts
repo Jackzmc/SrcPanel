@@ -34,7 +34,7 @@ export default abstract class Logs extends Feature {
         this._server.ws.broadcast({
             type: "log",
             ...lineEntry
-        } as Server_LogEntry)
+        } satisfies Server_LogEntry)
     }
 
     sendHistory(client: SocketClientUser) {

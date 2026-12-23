@@ -34,11 +34,7 @@ export class WebsocketManager {
     this.#log.debug("added client " + client.user.steamid2);
     this.#clients.push(client);
     // Send all data the client should know right away
-    this.broadcast({
-      type: "status",
-      status: this.#server.status,
-      online: this.#server.online,
-    } as Server_Status);
+    this.#broadcastStatus()
     this.#server.metrics.broadcastWSFullMetrics();
     this.#server.metrics.recordViewerCount(this.#clients.length);
     METRIC_SERVERS_LIVE_VIEWERS.inc({ server_id: this.#server.id });
@@ -53,6 +49,14 @@ export class WebsocketManager {
       }
       this.#server.metrics.recordViewerCount(this.#clients.length);
     };
+  }
+
+  #broadcastStatus() {
+    this.broadcast({
+      type: "status",
+      status: this.#server.status,
+      online: this.#server.online,
+    } satisfies Server_Status);
   }
 
   broadcast(payload: ServerOutPayload) {

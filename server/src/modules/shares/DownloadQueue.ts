@@ -2,10 +2,11 @@ import { DownloadLogEntry, DownloadProgress, DownloadState, ShareItemState, type
 import SteamAPI from "../../util/steam.js"
 import Share from "./Share.js"
 import { join } from "node:path"
-import { getMetadata, serializeWorkshopItem } from "./ShareUtils.js"
+import { serializeWorkshopItem } from "./ShareUtils.js"
 import pLimit from "p-limit"
 import Logger, { type PinoLogger } from '#/util/logger.js'
 import { METRIC_SHARE_DOWNLOAD_COUNT } from "#/modules/metrics/prometheus.js"
+import { getMetadata } from "./metadata/index.js"
 
 /// Limits the number of active downloads. Globally shared between all queues
 const CONCURRENT_LIMIT = pLimit(5)
