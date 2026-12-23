@@ -1,4 +1,4 @@
-import type { FastifyReply } from "fastify"
+import type { FastifyReply, FastifyRequest } from "fastify"
 import { ErrorWithCode } from "../util/index.js"
 
 export function generateResponseAPI(reply: FastifyReply) {

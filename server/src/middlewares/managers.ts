@@ -6,11 +6,9 @@ import { SESSION_VERSION } from '../routes/auth/steam.js';
 import * as Sentry from '@sentry/node'
 import { CACHE_FOLDER, CONFIG_FOLDER, CoreModules, DATA_FOLDER } from '../core/index.js';
 import { registerPlugin } from '../modules/metrics/prometheus.js';
-import { generateResponseAPI } from './api.js';
 import SteamID from 'steamid';
-
-
-
+import { generateRequestAPI } from './request.js';
+import { generateResponseAPI } from './response.js';
 
 async function db(fastify: FastifyInstance, options: CoreModules) {
   await registerPlugin(fastify)
@@ -37,7 +35,7 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
   fastify.decorate('db', options.db)
   fastify.decorate('core', options.modules)
 
-
+  fastify.decorateRequest("api")
   fastify.decorateRequest("user")
   fastify.decorateReply("api")
 
@@ -74,6 +72,7 @@ async function db(fastify: FastifyInstance, options: CoreModules) {
       })
     }
 
+    req.api = generateRequestAPI(req)
     reply.api = generateResponseAPI(reply)
   })
 }

@@ -2,8 +2,7 @@ import { FastifyInstance, FastifyPluginOptions, FastifyReply, FastifyRequest } f
 import { toPng } from 'jdenticon'
 import { IUserData } from '../../modules/users/UserManager.js';
 import { USER_AGENT } from '../../util/version.js';
-import { GUARD_REQUIRE_PLAYER } from '../../guards/users.js';
-import { type APISteamIdParams } from '@srcpanel/common/schemas';
+import { SteamIdParams, type APISteamIdParams } from '@srcpanel/common/schemas';
 import type { PlayerEntry } from '@srcpanel/common/User';
 import type PanelPlayer from '../../modules/users/Player.js';
 import type SteamID from 'steamid';
@@ -13,23 +12,21 @@ const STEAM_IMG_FETCH_TIMEOUT = 10_000
 type AvatarRequest =  FastifyRequest<{ Querystring: { noCache?: boolean }, Params: APISteamIdParams }>
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
-  GUARD_REQUIRE_PLAYER.register(fastify)
-
   fastify.get(
     "/:steamid/avatar", 
     { 
       logLevel: "warn", 
-      preHandler: [ GUARD_REQUIRE_PLAYER.prehandler() ]
+      schema: { params: SteamIdParams },
     }, 
     async (req: AvatarRequest, reply) => {
       const clientController = new AbortController();
       const onClose = () => clientController.abort(new Error('client cancelled'));
       req.raw.on('close', onClose);
 
-      const steamid = GUARD_REQUIRE_PLAYER.getSteamID(req)
+      const steamid = req.api.params.steamid()
+      const user = await req.api.params.player()
 
       try {
-        const user = await fastify.core.playerManager.fetch(steamid)
         reply.header("access-control-allow-origin", "*")
         reply.header("cross-origin-resource-policy", "cross-origin")
 

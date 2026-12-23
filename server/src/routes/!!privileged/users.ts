@@ -1,15 +1,13 @@
 import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import SteamID from 'steamid';
 import { APIListPlayersResponse, APIUserDetails, PlayerRecentEntry, UserNameEntry, UserProfileData } from '@srcpanel/common/User';
-import { GUARD_REQUIRE_PLAYER } from '../../guards/users.js';
 import PlayerManager from '../../modules/users/PlayerManager.js';
+import { SteamIdParams, type APISteamIdParams } from '@srcpanel/common/schemas';
 
 
 const RECENT_DEFAULT_LIMIT = 25
 
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
-  GUARD_REQUIRE_PLAYER.register(fastify)
-
   fastify.get(
     '/recent/:server?', 
     async (
@@ -59,37 +57,44 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     }
   )
 
-  fastify.post('/:steamid/update', async (req: FastifyRequest<{ Params: { steamid: string } }>, reply) => {
-    if (!req.params.steamid || req.params.steamid.length < 10) {
-      return reply.status(400).send({
-        error: "INVALID_STEAMID",
-        message: "Provided steamid is invalid"
-      })
-    }
+  fastify.post(
+    '/:steamid/update', 
+    { schema: { params: SteamIdParams } },
+    async (req: FastifyRequest<{ Params: APISteamIdParams }>, reply) => {
+      const steamid = req.api.params.steamid()
 
-    const user = await fastify.users.fetchUser(new SteamID(req.params.steamid), true)
-    return {
-      user
+      const user = await fastify.users.fetchUser(steamid, true)
+      return {
+        user
+      }
     }
-  })
+  )
 
   fastify.get(
     '/:steamid/profile', 
-    { preHandler: [ GUARD_REQUIRE_PLAYER.prehandler() ]},
-    async (req, reply): Promise<UserProfileData> => {
-      const steamid = GUARD_REQUIRE_PLAYER.getSteamID(req)
+    { schema: { params: SteamIdParams } },
+    async (req: FastifyRequest<{ Params: APISteamIdParams }>, reply): Promise<UserProfileData> => {
+      const steamid = req.api.params.steamid()
       const profile = await fastify.authmngr.getProfileData(steamid)
       if (!profile) throw reply.api.errors.notFound("PROFILE", "User has no profile data")
       reply.header("cache-control", "max-age 86400,stale-while-revalidate 0")
       return profile
     })
 
-  fastify.get('/:steamid/names', async (req: FastifyRequest<{ Params: { steamid: string } }>, reply): Promise<UserNameEntry[]> => {
-    const names = await fastify.users.getUserNameHistory(req.params.steamid)
-    return names
-  })
+  fastify.get(
+    '/:steamid/names', 
+    { schema: { params: SteamIdParams } },
+    async (req: FastifyRequest<{ Params: { steamid: string } }>, reply): Promise<UserNameEntry[]> => {
+      const steamid = req.api.params.steamid()
+      const names = await fastify.users.getUserNameHistory(steamid.getSteam2RenderedID())
+      return names
+    }
+  )
 
-  fastify.post('/:steamid/profile', async (req: FastifyRequest<{ Params: { steamid: string }, Body: UserProfileData }>, reply): Promise<UserProfileData> => {
+  fastify.post(
+    '/:steamid/profile', 
+    { schema: { params: SteamIdParams } },
+    async (req: FastifyRequest<{ Params: { steamid: string }, Body: UserProfileData }>, reply): Promise<UserProfileData> => {
     if (req.params.steamid !== req.user!.steamid2) {
       throw reply.api.errors.noPermission(null, "You can only edit your own profile")
     }
@@ -105,18 +110,14 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
   fastify.get(
     '/:steamid', 
-    { preHandler: [ GUARD_REQUIRE_PLAYER.prehandler() ]},
+    { schema: { params: SteamIdParams } },
     async (
       req: FastifyRequest<{ Params: { steamid: string }, Querystring: { include?: string }}>, 
       reply
     ): Promise<APIUserDetails> => {
-      const player = await GUARD_REQUIRE_PLAYER.getPlayer(req)
+      const player = await req.api.params.requirePlayer("SteamId did not match any users.")
       const includes = req.query.include ? req.query.include.split(',') : []
       const userStart = Date.now()
-
-      if (!player) {
-        throw reply.api.errors.notFound("USER", "SteamId did not match any users.")
-      }
 
       const result: APIUserDetails = {
         meta: {
@@ -157,12 +158,7 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
     method: 'GET',
     url: '/:steamid/bans',
     schema: {
-      params: {
-        type: "object",
-        properties: {
-          id: { type: 'string' }
-        }
-      },
+      params: SteamIdParams,
       response: {
         200: {
           type: 'object',
@@ -172,9 +168,8 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
         }
       }
     },
-    preHandler: [ GUARD_REQUIRE_PLAYER.prehandler() ],
-    async handler(req: FastifyRequest<{ Params: { steamid: string } }>, reply) {
-      const steamid = GUARD_REQUIRE_PLAYER.getSteamID(req)
+    async handler(req, reply) {
+      const steamid = req.api.params.steamid()
       const bans = await fastify.managers.bans.getBansForUser(steamid.getSteam2RenderedID())
 
       return {

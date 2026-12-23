@@ -127,6 +127,7 @@ declare module 'fastify' {
   }
   export interface FastifyRequest {
     user?: User,
+    api: ReturnType<typeof generateRequestAPI>
   }
   export interface FastifyReply {
     api: ReturnType<typeof generateResponseAPI>
@@ -157,7 +158,8 @@ import LogsManager from './modules/logs/LogsManager.js'
 import { TABLE_PREFIX } from './core/database.js'
 import type BansManager from './modules/bans/BansManager.js'
 import fastifyRateLimit from '@fastify/rate-limit'
-import type { generateResponseAPI } from './middlewares/api.js'
+import type { generateResponseAPI } from './middlewares/response.js'
+import type { generateRequestAPI } from './middlewares/request.js'
 
 await app.register(internalMetrics)
 
