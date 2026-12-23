@@ -30,9 +30,11 @@ export default class DynamicServerInstance {
         this.#startTime = startDateTime > 0 ? Math.round(startDateTime / 1000) : null
 
         const inspect = await this.#container.inspect()
-        const network = inspect.NetworkSettings.Networks[this.#template.network!]
+        const network = this.#template.network ? inspect.NetworkSettings.Networks[this.#template.network] : null
+        inspect.NetworkSettings.Ports
         // If there is no assigned IP, such as net=host, then fall back to public ip
-        this.#internalIp = network ? network.IPAddress : this.#template.bindIp
+        // TODO: maybe check bind ip, if it's not 0.0.0.0, then use, otherwise public IP?
+        this.#internalIp = network ? network.IPAddress : this.#publicIp ?? this.#template.bindIp
     }
 
     get StartTime(): number | null {
