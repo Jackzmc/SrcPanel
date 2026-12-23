@@ -3,12 +3,13 @@ import { createWriteStream } from 'fs'
 import path from 'path'
 import SteamAPI from '../../util/steam.js';
 import { DownloadLogEntry, DownloadProgress, DownloadSource, ExtendedShareInfo, ShareItemState, WebsocketMessage, type AddonInfo, type AnyWorkshopItem, type ChildWorkshopItem, type DownloadSourceRecord, type ShareDestinations, type ShareInfo, type WorkshopItem } from '@srcpanel/common/Share'
-import { getChapterIds, serializeWorkshopItem } from './ShareUtils.js';
+import { serializeWorkshopItem } from './ShareUtils.js';
 import Logger from '#/util/logger.js'
 import ShareScanner from './ShareScanner.js';
 import ShareDatabase from './ShareDB.js';
 import WorkshopDownloadQueue from './DownloadQueue.js';
 import EventEmitter from 'events';
+import L4D2VPKParser from './metadata/l4d2_vpk.js';
 
 const DOWNLOAD_TIMEOUT = 1000 * 60 * 3
 
@@ -37,6 +38,7 @@ export default class Share {
   #log: typeof Logger
 
   #event: EventEmitter
+  #l4d2VPKParser: L4D2VPKParser
 
   private constructor(shareInfo: ShareInfo, db: ShareDatabase, scanner: ShareScanner, appTitle: string | null, eventEmitter: EventEmitter) {
     this.#log = Logger.child({ name: `Share/${shareInfo.id}` })
@@ -56,6 +58,7 @@ export default class Share {
     this.#description = shareInfo.description ?? ""
 
     this.#steamQueue = new WorkshopDownloadQueue(this)
+    this.#l4d2VPKParser = new L4D2VPKParser()
   }
 
   static async create(steam: SteamAPI, shareInfo: ShareInfo, db: ShareDatabase) {
@@ -301,6 +304,7 @@ export default class Share {
     }
   }
 
+
   /**
    * Returns a stream of a workshop item dgetFileInfoownload. Emits "finish" and "progress"
    * @param item The workshop item object (needs publishedfileid, file_size, and time_updated)
@@ -314,7 +318,7 @@ export default class Share {
       if (curBytes != item.file_size) {
         throw new Error(`Downloaded size mismatch (downloaded ${curBytes} bytes, expected ${item.file_size} bytes)`)
       }
-      const chapterIds = getChapterIds(path.join(this.sourceFolder, filename))
+      const chapterIds = this.#l4d2VPKParser.getChapterIds(path.join(this.sourceFolder, filename))
 
       this.#db.upsertAddon(filename, {
         filesize: item.file_size,

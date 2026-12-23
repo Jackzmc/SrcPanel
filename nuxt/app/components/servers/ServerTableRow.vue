@@ -49,7 +49,10 @@
           arrow
         >
           <template #content>
-            <ul v-if="server.status.data && server.status.data.players.length > 0" class="list-inside list-disc">
+            <p v-if="!server.status.data">
+              Unknown
+            </p>
+            <ul v-else-if="server.status.data.players.length > 0" class="list-inside list-disc">
               <li v-for="player, i in server.status.data.players" :key="i">
                 {{ player }}
               </li>
