@@ -20,7 +20,7 @@ This project contains 3 separate parts:
     * Optional
         * `panel_bans.smx` - records bans to DB for use across multiple servers
         * `panel_notes.smx` - player notes
-        * `l4d2-stats-plugin.smx` - [l4d2-stats](https://git.jackz.me/l4d2-stats) plugin for extended information about players and links to their pages
+        * `l4d2-stats-plugin.smx` - [l4d2-stats](https://git.jackz.me/jackz/l4d2-stats) plugin for extended information about players and links to their pages
 
 The server and its plugins only supports MariaDB, Postgres is unfortunately not supported at this time. 
 
