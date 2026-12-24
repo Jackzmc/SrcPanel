@@ -96,7 +96,7 @@ export async function getUserSubmissions(db: DBClient, discussionId: number, use
             opt.label
         FROM ${TABLE_PREFIX}_discussion_responses res 
         LEFT JOIN ${TABLE_PREFIX}_discussion_options opt ON opt.id = res.choice_id
-        WHERE res.discussion_id = ? AND SUBSTRING(res.steamid, 9)) = SUBSTRING(?, 9)`, 
+        WHERE res.discussion_id = ? AND SUBSTRING(res.steamid, 9) = SUBSTRING(?, 9)`, 
         [ discussionId, userSteamid ]
     )
     return responses.map(row => {

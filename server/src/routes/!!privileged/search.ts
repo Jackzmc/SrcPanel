@@ -85,9 +85,9 @@ const SEARCH_DETAIL_QUERY_MAP: Record<SearchType, string> = {
         LIMIT 1`,
     note: `SELECT notes.*, u1.last_name client_name, u2.last_name markedBy_name 
         FROM notes JOIN view_${TABLE_PREFIX}_user u1 
-            ON u1.steamid_part = SUBSTRING(notes.steamid, 9)) 
+            ON u1.steamid_part = SUBSTRING(notes.steamid, 9)
         JOIN view_${TABLE_PREFIX}_user u2 
-            ON u2.steamid_part = SUBSTRING(notes.steamid, 9)) 
+            ON u2.steamid_part = SUBSTRING(notes.steamid, 9)
         WHERE id = ? 
         LIMIT 1`,
     ban: `SELECT * FROM bans 

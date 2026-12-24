@@ -19,10 +19,10 @@ export async function getNote(db: DBClient, id: number): Promise<APINote | null>
             e.last_name as executor, 
             !b.expired as banned
         FROM notes
-        LEFT JOIN view_${TABLE_PREFIX}_user as u ON SUBSTRING(notes.steamid, 9)) = u.steamid_part
+        LEFT JOIN view_${TABLE_PREFIX}_user as u ON SUBSTRING(notes.steamid, 9) = u.steamid_part
         LEFT JOIN view_${TABLE_PREFIX}_user as e ON SUBSTRING(notes.markedBy, 9) = e.steamid_part
         LEFT JOIN bans as b ON SUBSTRING(notes.steamid, 9) = SUBSTRING(b.steamid, 9)
-        WHERE id = ?
+        WHERE notes.id = ?
         LIMIT 1`,
         [id]
     )
