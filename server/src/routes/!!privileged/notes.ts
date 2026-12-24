@@ -2,6 +2,7 @@ import { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify';
 import { NamespacedMetric } from '../../modules/metrics/influx.js';
 import { CreateNoteBodySchema, NoteParamsSchema, UpdateNoteBodySchema, type APICreateNoteRequest, type APINoteParams, type APIUpdateNoteRequest } from '@srcpanel/common/notes/schemas';
 import * as NotesRepo from '#/modules/notes/NotesRepo.js'
+import { SteamIdParams } from '@srcpanel/common/schemas';
 
 const metric = new NamespacedMetric("notes")
 
@@ -10,14 +11,21 @@ const metric = new NamespacedMetric("notes")
 export default async function routes(fastify: FastifyInstance, opts: FastifyPluginOptions) {
     fastify.post(
         '/:steamid',
-        { schema: { body: CreateNoteBodySchema } },
+        { 
+            config: {
+                permission: {
+                    code: "notes.create",
+                }
+            },
+            schema: { params: SteamIdParams, body: CreateNoteBodySchema } 
+        },
         async (req: FastifyRequest<{ Body: APICreateNoteRequest, Params: { steamid: string } }>, reply) => {
-            if(!req.user!.hasPermission("notes.create")) throw reply.api.errors.noPermission("notes.create")
-
-            const id = await NotesRepo.createNote(fastify.db, req.params.steamid, req.user!.steamid2, req.body.content)
+            const steamid = req.api.params.steamid()
+            const id = await NotesRepo.createNote(fastify.db, steamid.getSteam2RenderedID(), req.user!.steamid2, req.body.content)
 
             metric.send("created", 1)
-            await req.user!.log(req.params.steamid, `%client% created note #%id% for %target%`, {
+
+            await req.user!.log(steamid, `%client% created note #%id% for %target%`, {
                 code: "notes.create",
                 metadata: {
                     id,
@@ -33,23 +41,23 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
 
     fastify.put(
         '/:id',
-        { schema: { body: UpdateNoteBodySchema, params: NoteParamsSchema }},
+        { 
+            config: {
+                permission: {
+                    code: "notes.edit",
+                }
+            },
+            schema: { body: UpdateNoteBodySchema, params: NoteParamsSchema }
+        },
         async (req: FastifyRequest<{ Body: APIUpdateNoteRequest, Params: APINoteParams }>, reply) => {
-            if(!req.user!.hasPermission("notes.edit")) throw reply.api.errors.noPermission("notes.edit")
-
             const note = await NotesRepo.getNote(fastify.db, req.params.id)
-
-            if(!note) {
-                throw reply.api.errors.notFound("NOTE")
-            }
+            if(!note) throw reply.api.errors.notFound("NOTE")
 
             // Check if they can edit this
             const isCreator = req.user!.equals(note.markedBy.id) 
-            const [code, granted] = req.user!.requirePermission("notes.edit", {isCreator})
-            if(!granted) throw reply.api.errors.noPermission("notes.edit")
+            const code = req.api.requirePermission("notes.edit", { isCreator })
 
             await NotesRepo.updateNote(fastify.db, note.id, req.body.content)
-            
 
             metric.send("updated", 1)
             await req.user!.log(note.client.id, `%client% edited note #%id% for %target%`, {
@@ -61,22 +69,26 @@ export default async function routes(fastify: FastifyInstance, opts: FastifyPlug
                 }
             })
 
-            return reply.status(204).send()
+            return reply.api.noContent()
         }
     )
 
     fastify.delete(
         '/:id',
-        { schema: { params: NoteParamsSchema }},
+        { 
+            config: {
+                permission: {
+                    code: "notes.delete",
+                }
+            },
+            schema: { params: NoteParamsSchema }
+        },
         async (req: FastifyRequest<{ Params: APINoteParams }>, reply) => {
-            if(!req.user!.hasPermission("notes.delete")) throw reply.api.errors.noPermission("notes.delete")
-
             const note = await NotesRepo.getNote(fastify.db, req.params.id)
             if(!note) throw reply.api.errors.notFound("NOTE")
 
             const isCreator = req.user!.equals(note.markedBy.id) 
-            const [code, granted] = req.user!.requirePermission("notes.delete", {isCreator})
-            if(!granted) throw reply.api.errors.noPermission("notes.delete")
+            const code = req.api.requirePermission("notes.delete", { isCreator })
 
             await NotesRepo.deleteNote(fastify.db, req.params.id)
 

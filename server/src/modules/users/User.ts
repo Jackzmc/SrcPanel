@@ -222,10 +222,11 @@ export default class User {
      * @param payload 
      * @returns ID number of log entry
      */
-    async log(targetUser: User | string | null, message: string, payload?: LogData): Promise<number> {
+    async log(targetUser: User | SteamID | string | null, message: string, payload?: LogData): Promise<number> {
         let user: User|null = null
         if(targetUser != null) {
             if(targetUser instanceof User) user = targetUser
+            else if(targetUser instanceof SteamID) user = User.create(this.#core, targetUser)
             else user = User.create(this.#core, new SteamID(targetUser)) 
         }
         return await this.#core.logsManager.logWeb(this, user, message, payload)

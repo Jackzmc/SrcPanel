@@ -130,7 +130,11 @@ declare module 'fastify' {
     api: ReturnType<typeof generateRequestAPI>
   }
   interface FastifyContextConfig {
-    permission?: UserPrivilegeCode | ((req: FastifyRequest) => RequirePermissionOptions),
+    /** The required permission to access this route */
+    permission?: UserPrivilegeCode | {
+      code: UserPrivilegeCode
+      options?: (req: FastifyRequest) => RequirePermissionOptions
+    },
   }
   export interface FastifyReply {
     api: ReturnType<typeof generateResponseAPI>

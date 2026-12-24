@@ -1,9 +1,11 @@
-import type { FastifyRequest } from "fastify"
+import type { FastifyReply, FastifyRequest } from "fastify"
 import type PanelPlayer from "../modules/users/Player.js"
 import { ErrorWithCode } from "../util/index.js"
 import SteamID from "steamid"
+import type { UserPrivilegeCode } from "@srcpanel/common/Privileges"
+import type { RequirePermissionOptions } from "../modules/users/User.js"
 
-export function generateRequestAPI(req: FastifyRequest) {
+export function generateRequestAPI(req: FastifyRequest, reply: FastifyReply) {
     const params = {
         /**
          * Validates and returns a steamid from ':steamid' param
@@ -40,7 +42,23 @@ export function generateRequestAPI(req: FastifyRequest) {
         }
     }
 
-    return { params }
+    /**
+     * Requires permission or throws
+     * @param checkCode 
+     * @param options 
+     * @returns used permission code
+     */
+    function requirePermission(
+        checkCode: UserPrivilegeCode, 
+        options?: RequirePermissionOptions
+    ): UserPrivilegeCode {
+        if(!req.user) throw reply.api.errors.notLoggedIn()
+        const [code, granted] = req.user.requirePermission(checkCode, options)
+        if(!granted) throw reply.api.errors.noPermission(code)
+        return code
+    }
+
+    return { params, requirePermission }
 }
 
 export class InvalidSteamID extends ErrorWithCode {
