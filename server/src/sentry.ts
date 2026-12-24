@@ -13,3 +13,5 @@ Sentry.init({
   sendDefaultPii: true, // Using glitchtip, its ok
   enableLogs: true,
 });
+
+export default Sentry
