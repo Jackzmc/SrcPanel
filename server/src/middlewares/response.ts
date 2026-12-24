@@ -76,7 +76,7 @@ export function generateResponseAPI(reply: FastifyReply) {
     }
 
     async function noContent() {
-        return await reply.send(204).send()
+        return await reply.status(204).send()
     }
 
     return { errors, noContent }
